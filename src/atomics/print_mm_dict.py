@@ -25,4 +25,4 @@ for i in range(0, 119):
         # print(text)
         parse_element_page(text, complete_mm)
 
-print(complete_mm)
+# print(complete_mm)

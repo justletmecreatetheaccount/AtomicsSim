@@ -15,7 +15,7 @@ session.headers["User-Agent"] = "student-homework-script vlad.doniga@student.ucl
 pages = {}
 for i in range(0, 119):
     url = format(BASE + i.__str__())
-    print(url)
+    # print(url)
     html = session.get(url, timeout=30).text
     pages[url] = html
     time.sleep(1)          # be polite: ~1 page/sec max

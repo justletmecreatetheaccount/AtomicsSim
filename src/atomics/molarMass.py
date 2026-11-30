@@ -23,6 +23,3 @@ def molarMass(X):
 
     return M
 
-# Try your function:
-Mm = molarMass('U235')
-print(Mm)
