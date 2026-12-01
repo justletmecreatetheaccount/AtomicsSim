@@ -15,8 +15,8 @@ def molarMass(X):
     # mass with its uncertainty: "225.033910301 +- 0.000076889"
 
 
-    if X in molar_masses.keys() :
-        M = molar_masses.get(X)
+    if X.upper() in molar_masses.keys() :
+        M = molar_masses.get(X.upper())
     else:
         print('\n ---------------- WARNING ----------------- \n No molar mass for species (', X, ')')
         M = 0

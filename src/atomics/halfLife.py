@@ -17,7 +17,7 @@ def halfLife(X, Transfo):
     """
 
     # Your work : here
-    file_name = format("data/" + X + "_Decay.json")
+    file_name = format("data/" + X.upper() + "_Decay.json")
     with open(file_name) as f:
         data = json.load(f)
 

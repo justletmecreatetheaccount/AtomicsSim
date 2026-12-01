@@ -1,5 +1,6 @@
 from . import crossSection as cS
 from . import halfLife as hL
+from . import molarMass as mM
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -32,6 +33,7 @@ def main() -> None:
     ax.grid(True, which='both', alpha=0.3)
     plt.tight_layout()
     plt.show()
-    # print(hL.halfLife("U235", "BetaMinus"))
+    # print(hL.halfLife("Np239", "BetaMinus"))
     # print(hL.halfLife("U235", "Alpha"))
+    print(mM.molarMass("Np239"))
     # print("Hello from atomics!")

@@ -51,7 +51,7 @@ def crossSection(X, Transfo, E_neutron):
     """
 
     # Your work : here
-    file_name = format("data/" + X + "_" + Transfo + ".json")
+    file_name = format("data/" + X.upper() + "_" + Transfo + ".json")
     
     E, Sig, ds = load_endf_section(file_name)
     sigma  = interpolate_cross_section(E, Sig, E_neutron)
