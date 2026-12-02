@@ -15,12 +15,14 @@ m_neutron = 1.675e-27 #kg
 nu = 2 # Neutron production for each fission
 v_fast = np.sqrt(2*E_fast*eV/m_neutron)
 v_th = np.sqrt(2*E_th*eV/m_neutron)
+N0 = 6.022e23
 
 S_c_fast_U5 = cS.crossSection("U235", "Capture", E_fast)[0]
 S_c_th_U5 = cS.crossSection("U235", "Capture", E_th)[0]
 S_f_fast_U5 = cS.crossSection("U235", "Fission", E_fast)[0]
 S_f_th_U5 = cS.crossSection("U235", "Fission", E_th)[0]
-decay_U5 = 0
+hl_U5 = hL.halfLife("U235", "Alpha")
+decay_U5 = hl_U5 / np.log(2)
 S_a_fast_U5 = S_c_fast_U5 + S_f_fast_U5
 S_a_th_U5 = S_c_th_U5 + S_f_th_U5
 
@@ -28,7 +30,8 @@ S_c_fast_U8 = cS.crossSection("U238", "Capture", E_fast)[0]
 S_c_th_U8 = cS.crossSection("U238", "Capture", E_th)[0]
 S_f_fast_U8 = cS.crossSection("U238", "Fission", E_fast)[0]
 S_f_th_U8 = cS.crossSection("U238", "Fission", E_th)[0]
-decay_U8 = 0
+hl_U8 = hL.halfLife("U238", "Alpha")
+decay_U8 = hl_U8 / np.log(2)
 S_a_fast_U8 = S_c_fast_U8 + S_f_fast_U8
 S_a_th_U8 = S_c_th_U8 + S_f_th_U8
 
@@ -36,7 +39,8 @@ S_c_fast_U9 = cS.crossSection("U239", "Capture", E_fast)[0]
 S_c_th_U9 = cS.crossSection("U239", "Capture", E_th)[0]
 S_f_fast_U9 = cS.crossSection("U239", "Fission", E_fast)[0]
 S_f_th_U9 = cS.crossSection("U239", "Fission", E_th)[0]
-decay_U9 = 0
+hl_U9 = hL.halfLife("U239", "BetaMinus")
+decay_U9 = hl_U9 / np.log(2)
 S_a_fast_U9 = S_c_fast_U9 + S_f_fast_U9
 S_a_th_U9 = S_c_th_U9 + S_f_th_U9
 
@@ -44,7 +48,8 @@ S_c_fast_Np9 = cS.crossSection("Np239", "Capture", E_fast)[0]
 S_c_th_Np9 = cS.crossSection("Np239", "Capture", E_th)[0]
 S_f_fast_Np9 = cS.crossSection("Np239", "Fission", E_fast)[0]
 S_f_th_Np9 = cS.crossSection("Np239", "Fission", E_th)[0]
-decay_Np9 = 0
+hl_Np9 = hL.halfLife("Np239", "BetaMinus")
+decay_Np9 = hl_Np9 / np.log(2)
 S_a_fast_Np9 = S_c_fast_Np9 + S_f_fast_Np9
 S_a_th_Np9 = S_c_th_Np9 + S_f_th_Np9
 
@@ -52,7 +57,8 @@ S_c_fast_Pu9 = cS.crossSection("Pu239", "Capture", E_fast)[0]
 S_c_th_Pu9 = cS.crossSection("Pu239", "Capture", E_th)[0]
 S_f_fast_Pu9 = cS.crossSection("Pu239", "Fission", E_fast)[0]
 S_f_th_Pu9 = cS.crossSection("Pu239", "Fission", E_th)[0]
-decay_Pu9 = 0
+hl_Pu9 = hL.halfLife("Pu239", "Alpha")
+decay_Pu9 = hl_Pu9 / np.log(2)
 S_a_fast_Pu9 = S_c_fast_Pu9 + S_f_fast_Pu9
 S_a_th_Pu9= S_c_th_Pu9 + S_f_th_Pu9
 
@@ -60,13 +66,15 @@ S_c_fast_Pu0 = cS.crossSection("Pu240", "Capture", E_fast)[0]
 S_c_th_Pu0 = cS.crossSection("Pu240", "Capture", E_th)[0]
 S_f_fast_Pu0 = cS.crossSection("Pu240", "Fission", E_fast)[0]
 S_f_th_Pu0 = cS.crossSection("Pu240", "Fission", E_th)[0]
-decay_Pu0 = 0
+hl_Pu0 = hL.halfLife("Pu240", "Alpha")
+decay_Pu0 = hl_Pu0 / np.log(2)
 S_a_fast_Pu0 = S_c_fast_Pu0 + S_f_fast_Pu0
 S_a_th_Pu0 = S_c_th_Pu0 + S_f_th_Pu0
 
 S_c_fast_Xe5 = cS.crossSection("Xe135", "Capture", E_fast)[0]
 S_c_th_Xe5 = cS.crossSection("Xe135", "Capture", E_th)[0]
-decay_Xe5 = 0
+hl_Xe5 = hL.halfLife("Xe135", "BetaMinus")
+decay_Xe5 = hl_Xe5 / np.log(2)
 
 decay_FP_str = 1
 decay_n_fast = np.log(2)/(5e-4)
@@ -84,15 +92,15 @@ def print_data():
 
     # Noyaux fissiles / fertiles : capture, fission, absorption
     nuclides = {
-        "U235":  (S_c_fast_U5,  S_c_th_U5,  S_f_fast_U5,  S_f_th_U5,  S_a_fast_U5,  S_a_th_U5,  decay_U5),
-        "U238":  (S_c_fast_U8,  S_c_th_U8,  S_f_fast_U8,  S_f_th_U8,  S_a_fast_U8,  S_a_th_U8,  decay_U8),
-        "U239":  (S_c_fast_U9,  S_c_th_U9,  S_f_fast_U9,  S_f_th_U9,  S_a_fast_U9,  S_a_th_U9,  decay_U9),
-        "Np239": (S_c_fast_Np9, S_c_th_Np9, S_f_fast_Np9, S_f_th_Np9, S_a_fast_Np9, S_a_th_Np9, decay_Np9),
-        "Pu239": (S_c_fast_Pu9, S_c_th_Pu9, S_f_fast_Pu9, S_f_th_Pu9, S_a_fast_Pu9, S_a_th_Pu9, decay_Pu9),
-        "Pu240": (S_c_fast_Pu0, S_c_th_Pu0, S_f_fast_Pu0, S_f_th_Pu0, S_a_fast_Pu0, S_a_th_Pu0, decay_Pu0),
+        "U235":  (S_c_fast_U5,  S_c_th_U5,  S_f_fast_U5,  S_f_th_U5,  S_a_fast_U5,  S_a_th_U5,  decay_U5, hl_U5),
+        "U238":  (S_c_fast_U8,  S_c_th_U8,  S_f_fast_U8,  S_f_th_U8,  S_a_fast_U8,  S_a_th_U8,  decay_U8, hl_U8),
+        "U239":  (S_c_fast_U9,  S_c_th_U9,  S_f_fast_U9,  S_f_th_U9,  S_a_fast_U9,  S_a_th_U9,  decay_U9, hl_U9),
+        "Np239": (S_c_fast_Np9, S_c_th_Np9, S_f_fast_Np9, S_f_th_Np9, S_a_fast_Np9, S_a_th_Np9, decay_Np9, hl_Np9),
+        "Pu239": (S_c_fast_Pu9, S_c_th_Pu9, S_f_fast_Pu9, S_f_th_Pu9, S_a_fast_Pu9, S_a_th_Pu9, decay_Pu9, hl_Pu9),
+        "Pu240": (S_c_fast_Pu0, S_c_th_Pu0, S_f_fast_Pu0, S_f_th_Pu0, S_a_fast_Pu0, S_a_th_Pu0, decay_Pu0, hl_Pu0),
     }
 
-    header = f"{'Noyau':<7}{'Σc fast':>12}{'Σc th':>12}{'Σf fast':>12}{'Σf th':>12}{'Σa fast':>12}{'Σa th':>12}{'decay':>12}"
+    header = f"{'Noyau':<7}{'Σc fast':>12}{'Σc th':>12}{'Σf fast':>12}{'Σf th':>12}{'Σa fast':>12}{'Σa th':>12}{'decay':>12}{'hl (s)':>12}"
     print("\n=== Sections efficaces ===")
     print(header)
     print("-" * len(header))
@@ -100,7 +108,7 @@ def print_data():
         print(f"{name:<7}" + "".join(f"{v:>12.3e}" for v in vals))
 
     print(f"{'Xe135':<7}{S_c_fast_Xe5:>12.3e}{S_c_th_Xe5:>12.3e}"
-          f"{'-':>12}{'-':>12}{S_c_fast_Xe5:>12.3e}{S_c_th_Xe5:>12.3e}{decay_Xe5:>12.3e}")
+          f"{'-':>12}{'-':>12}{S_c_fast_Xe5:>12.3e}{S_c_th_Xe5:>12.3e}{decay_Xe5:>12.3e}{hl_Xe5:>12.3e}")
 
 
 def function(t, X, FP_class):
@@ -149,6 +157,10 @@ def euler_explicite(f, y0, t0, tf, *args):
 
     return t, y
     
+def compute_initial_conditions(fuelCompo, FPCompo, mTo):
+    # TODO
+    return  
+
 
 def reactorModel(fuelCompo, FPCompo, t_final, n_th_init, n_fa_init, mTot):
 
