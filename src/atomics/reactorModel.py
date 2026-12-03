@@ -5,6 +5,7 @@ import matplotlib.pyplot as plt
 import molarMass as mM
 import halfLife as hL
 import crossSection as cS
+from controller import PID
 
 dt = 1e-4
 
@@ -16,6 +17,7 @@ nu = 2 # Neutron production for each fission
 v_fast = np.sqrt(2*E_fast*eV/m_neutron)
 v_th = np.sqrt(2*E_th*eV/m_neutron)
 N0 = 6.022e23
+m_fuel = 25
 
 S_c_fast_U5 = cS.crossSection("U235", "Capture", E_fast)[0]
 S_c_th_U5 = cS.crossSection("U235", "Capture", E_th)[0]
@@ -80,7 +82,7 @@ decay_FP_str = 1
 decay_n_fast = np.log(2)/(5e-4)
 poison = 1
 
-def print_data():
+def print_data(fuelCompo):
     # Claude 
     print("=== Paramètres généraux ===")
     print(f"E_fast    = {E_fast:.3e} eV")
@@ -109,6 +111,14 @@ def print_data():
 
     print(f"{'Xe135':<7}{S_c_fast_Xe5:>12.3e}{S_c_th_Xe5:>12.3e}"
           f"{'-':>12}{'-':>12}{S_c_fast_Xe5:>12.3e}{S_c_th_Xe5:>12.3e}{decay_Xe5:>12.3e}{hl_Xe5:>12.3e}")
+
+    print("\n=== Composition du combustible ===")
+    m, N = compute_initial_conditions(fuelCompo, m_fuel)
+    print(f"U235: {fuelCompo.U235:.2%}, U238: {fuelCompo.U238:.2%}, Pu239: {fuelCompo.Pu239:.2%}, Th232: {fuelCompo.Th232:.2%}")
+    print(f"Masses initiales (kg): U235: {m['U5']:.3e}, U238: {m['U8']:.3e}, Pu239: {m['Pu9']:.3e}, Th232: {m['Th2']:.3e}")
+    print(f"Nombres de noyaux initiaux: U235: {N['U5']:.3e}, U238: {N['U8']:.3e}, Pu239: {N['Pu9']:.3e}, Th232: {N['Th2']:.3e}")
+    print(f"Total mass of fuel: {m_fuel:.3e} kg")
+    print(f"Total number of nuclei: {sum(N.values()):.3e}")
 
 
 def function(t, X, FP_class):
@@ -157,9 +167,31 @@ def euler_explicite(f, y0, t0, tf, *args):
 
     return t, y
     
-def compute_initial_conditions(fuelCompo, FPCompo, mTo):
-    # TODO
-    return  
+def compute_initial_conditions(fuelCompo, m_fuel):
+    MU5 = mM.molarMass("U235")
+    MU8 = mM.molarMass("U238")
+    MPu9 = mM.molarMass("Pu239")
+    MTh2 = mM.molarMass("Th232")
+    MO = mM.molarMass("O16")
+
+    xU5 = MU5 / (MU5 + 2 * MO)
+    xU8 = MU8 / (MU8 + 2 * MO)
+    xPu9 = MPu9 / (MPu9 + 2 * MO)
+    xTh2 = MTh2 / (MTh2 + 2 * MO / MTh2)
+
+    mU5 = xU5 * fuelCompo.U235 * m_fuel
+    mU8 = xU8 * fuelCompo.U238 * m_fuel
+    mPu9 = xPu9 * fuelCompo.Pu239 * m_fuel
+    mTh2 = xTh2 * fuelCompo.Th232 * m_fuel
+    m = {"U5": mU5, "U8": mU8, "Pu9": mPu9, "Th2": mTh2}
+
+    NU5 = mU5 / MU5 * N0
+    NU8 = mU8 / MU8 * N0
+    NPu9 = mPu9 / MPu9 * N0
+    NTh2 = mTh2 / MTh2 * N0
+    N = {"U5": NU5, "U8": NU8, "Pu9": NPu9, "Th2": NTh2}
+
+    return m, N
 
 
 def reactorModel(fuelCompo, FPCompo, t_final, n_th_init, n_fa_init, mTot):
@@ -188,8 +220,9 @@ def reactorModel(fuelCompo, FPCompo, t_final, n_th_init, n_fa_init, mTot):
 
 class Fuel:
     def __init__(self):
-        self.U235 = 3
-        self.U238 = 97
+        # MOX : PuO2 + UO2 + ThO2
+        self.U235 = 0.03
+        self.U238 = 0.97
         self.Pu239 = 0
         self.Th232 = 0
 
@@ -202,4 +235,4 @@ fuelCompo = Fuel()
 FPCompo = FP()
 
 
-print_data()
+print_data(fuelCompo)
