@@ -166,12 +166,17 @@ def euler_explicite(f, y0, t0, tf, *args):
     y = np.zeros((n_steps + 1, len(y0)))
     y[0] = y0
 
+    E = 0
+
     for k in range(n_steps):
-        dydt = np.array(f(t[k], y[k], *args)[:-1])
+        func = f(t[k], y[k], *args)
+        dydt = np.array(func[:-1])
         y[k+1] = y[k] + dt * dydt
         t[k+1] = t[k] + dt
 
-    return t, y
+        E += func[-1]
+
+    return t, y, E
     
 def compute_initial_conditions(fuelCompo, m_fuel):
     MU5 = mM.molarMass("U235")
@@ -219,15 +224,15 @@ def reactorModel(fuelCompo, FPCompo, t_final, n_th_init, n_fa_init, mTot):
     :param mTot: double
             total number of kg of fuel at the initial state in [kg]
     :return fuelBurnup: array
-            depending on the fuel, returns the burnup
+            depending on the fuel, returns the burnup, Energy
     """
     _, N_init = compute_initial_conditions(fuelCompo, mTot)
     # U5, U8, U9, Np9, Pu9, Pu0, n_fast, n_th, FP_str, FP, Xe5, CTRL_fast, CTRL_th = X
     y0 = [N_init["U5"], N_init["U8"], 0, 0, N_init["Pu9"], 0, n_fa_init, n_th_init, 0, 0, 0, 0, 0]
     t0, tf = 1e-4, t_final
-    t, y = euler_explicite(function, y0, t0, tf, FPCompo)
+    t, y, E = euler_explicite(function, y0, t0, tf, FPCompo)
 
-    return t, y
+    return t, y, E
 
     # fuelBurnup=0
     # return fuelBurnup
@@ -304,5 +309,7 @@ n_th0 = 0
 n_fast0 = 1e10 / V
 
 print_data(fuelCompo)
-t, y = reactorModel(fuelCompo, FPCompo, 10, n_th0, n_fast0, m_fuel)
+t_final = 10
+t, y, E = reactorModel(fuelCompo, FPCompo, t_final, n_th0, n_fast0, m_fuel)
+print(f"Energy: {E}Mev - {E*eV/t_final}MW")
 plot_results(t, y)
