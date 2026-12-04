@@ -324,12 +324,11 @@ FPCompo = FP()
 n_th0 = 0
 n_fast0 = 1e10 / V
 
-print_data(fuelCompo)
-t, y = reactorModel(fuelCompo, FPCompo, 500, n_th0, n_fast0, m_fuel)
+t_final = 500
 
-plot_factors(t, y)
-# plot_results(t, y)
-t_final = 10
+print_data(fuelCompo)
 t, y, E = reactorModel(fuelCompo, FPCompo, t_final, n_th0, n_fast0, m_fuel)
+
 print(f"Energy: {E}Mev - {E*eV/t_final}MW")
+plot_factors(t, y)
 plot_results(t, y)
