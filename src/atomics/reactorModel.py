@@ -149,8 +149,8 @@ def function(t, X, FP_class):
     new_FP = decay_FP_str * FP_str + Xe5 * (decay_Xe5 + S_c_fast_Xe5 * phi_fast + S_c_th_Xe5 * phi_th)
     new_Xe5 = FP_class.Xe135 * nu * Sum_fission - Xe5 * (decay_Xe5 + S_c_fast_Xe5 * phi_fast + S_c_th_Xe5 * phi_th)
 
-    new_n_fast = nu * Sum_fission + decay_FP_str * FP_str - n_fast * decay_n_fast - CTRL_fast * phi_fast - Sum_absorption_fast - Xe5 * S_c_fast_Xe5 * phi_fast
-    new_n_th = n_fast * decay_n_fast - CTRL_th * phi_th - Sum_absorption_th - Xe5 * S_c_th_Xe5 * phi_th
+    new_n_fast = (nu * Sum_fission + decay_FP_str * FP_str - CTRL_fast * phi_fast - Sum_absorption_fast - Xe5 * S_c_fast_Xe5 * phi_fast)/V - n_fast * decay_n_fast
+    new_n_th = n_fast * decay_n_fast - (CTRL_th * phi_th - Sum_absorption_th - Xe5 * S_c_th_Xe5 * phi_th) / V
 
     return new_U5, new_U8, new_U9, new_Np9, new_Pu9, new_Pu0, new_n_fast, new_n_th, new_FP_str, new_FP, new_Xe5, 0, 0
 
@@ -227,6 +227,13 @@ def reactorModel(fuelCompo, FPCompo, t_final, n_th_init, n_fa_init, mTot):
     # fuelBurnup=0
     # return fuelBurnup
 
+def compute_multiplication_factor(n_fast, n_th):
+    n = n_fast + n_th
+    k_eff = n[1:] / n[:-1]
+    return k_eff
+
+def compute__reactivity(k):
+    return (k-1)/k
 
 def plot_results(t, y):
     U5 = y[:, 0]
@@ -260,7 +267,16 @@ def plot_results(t, y):
     plt.loglog()
     plt.show()
 
-
+def plot_factors(t, y):
+    n_fast = y[:, 6]
+    n_th = y[:, 7]
+    k_eff = compute_multiplication_factor(n_fast, n_th)
+    rho = compute__reactivity(k_eff)
+    plt.plot(k_eff, label="Multiplication factor")
+    # plt.plot(rho, label="Reactivity")
+    plt.legend()
+    plt.loglog()
+    plt.show()
 
 class Fuel:
     def __init__(self):
@@ -300,4 +316,6 @@ n_fast0 = 1e10 / V
 
 print_data(fuelCompo)
 t, y = reactorModel(fuelCompo, FPCompo, 10, n_th0, n_fast0, m_fuel)
-plot_results(t, y)
+
+plot_factors(t, y)
+# plot_results(t, y)
