@@ -5,7 +5,6 @@ import matplotlib.pyplot as plt
 import molarMass as mM
 import halfLife as hL
 import crossSection as cS
-from controller import PID
 
 dt = 1e-4
 
@@ -18,65 +17,67 @@ v_fast = np.sqrt(2*E_fast*eV/m_neutron)
 v_th = np.sqrt(2*E_th*eV/m_neutron)
 N0 = 6.022e23
 m_fuel = 25
+barn = 1e-28
+V = 10 # m3
 
-S_c_fast_U5 = cS.crossSection("U235", "Capture", E_fast)[0]
-S_c_th_U5 = cS.crossSection("U235", "Capture", E_th)[0]
-S_f_fast_U5 = cS.crossSection("U235", "Fission", E_fast)[0]
-S_f_th_U5 = cS.crossSection("U235", "Fission", E_th)[0]
+S_c_fast_U5 = cS.crossSection("U235", "Capture", E_fast)[0] * barn
+S_c_th_U5 = cS.crossSection("U235", "Capture", E_th)[0] * barn
+S_f_fast_U5 = cS.crossSection("U235", "Fission", E_fast)[0] * barn
+S_f_th_U5 = cS.crossSection("U235", "Fission", E_th)[0] * barn
 hl_U5 = hL.halfLife("U235", "Alpha")
-decay_U5 = hl_U5 / np.log(2)
+decay_U5 = np.log(2) / hl_U5
 S_a_fast_U5 = S_c_fast_U5 + S_f_fast_U5
 S_a_th_U5 = S_c_th_U5 + S_f_th_U5
 
-S_c_fast_U8 = cS.crossSection("U238", "Capture", E_fast)[0]
-S_c_th_U8 = cS.crossSection("U238", "Capture", E_th)[0]
-S_f_fast_U8 = cS.crossSection("U238", "Fission", E_fast)[0]
-S_f_th_U8 = cS.crossSection("U238", "Fission", E_th)[0]
+S_c_fast_U8 = cS.crossSection("U238", "Capture", E_fast)[0] * barn
+S_c_th_U8 = cS.crossSection("U238", "Capture", E_th)[0] * barn
+S_f_fast_U8 = cS.crossSection("U238", "Fission", E_fast)[0] * barn
+S_f_th_U8 = cS.crossSection("U238", "Fission", E_th)[0] * barn
 hl_U8 = hL.halfLife("U238", "Alpha")
-decay_U8 = hl_U8 / np.log(2)
+decay_U8 = np.log(2) / hl_U8
 S_a_fast_U8 = S_c_fast_U8 + S_f_fast_U8
 S_a_th_U8 = S_c_th_U8 + S_f_th_U8
 
-S_c_fast_U9 = cS.crossSection("U239", "Capture", E_fast)[0]
-S_c_th_U9 = cS.crossSection("U239", "Capture", E_th)[0]
-S_f_fast_U9 = cS.crossSection("U239", "Fission", E_fast)[0]
-S_f_th_U9 = cS.crossSection("U239", "Fission", E_th)[0]
+S_c_fast_U9 = cS.crossSection("U239", "Capture", E_fast)[0] * barn
+S_c_th_U9 = cS.crossSection("U239", "Capture", E_th)[0] * barn
+S_f_fast_U9 = cS.crossSection("U239", "Fission", E_fast)[0] * barn
+S_f_th_U9 = cS.crossSection("U239", "Fission", E_th)[0] * barn
 hl_U9 = hL.halfLife("U239", "BetaMinus")
-decay_U9 = hl_U9 / np.log(2)
+decay_U9 = np.log(2) / hl_U9
 S_a_fast_U9 = S_c_fast_U9 + S_f_fast_U9
 S_a_th_U9 = S_c_th_U9 + S_f_th_U9
 
-S_c_fast_Np9 = cS.crossSection("Np239", "Capture", E_fast)[0]
-S_c_th_Np9 = cS.crossSection("Np239", "Capture", E_th)[0]
-S_f_fast_Np9 = cS.crossSection("Np239", "Fission", E_fast)[0]
-S_f_th_Np9 = cS.crossSection("Np239", "Fission", E_th)[0]
+S_c_fast_Np9 = cS.crossSection("Np239", "Capture", E_fast)[0] * barn
+S_c_th_Np9 = cS.crossSection("Np239", "Capture", E_th)[0] * barn
+S_f_fast_Np9 = cS.crossSection("Np239", "Fission", E_fast)[0] * barn
+S_f_th_Np9 = cS.crossSection("Np239", "Fission", E_th)[0] * barn
 hl_Np9 = hL.halfLife("Np239", "BetaMinus")
-decay_Np9 = hl_Np9 / np.log(2)
+decay_Np9 = np.log(2) / hl_Np9
 S_a_fast_Np9 = S_c_fast_Np9 + S_f_fast_Np9
 S_a_th_Np9 = S_c_th_Np9 + S_f_th_Np9
 
-S_c_fast_Pu9 = cS.crossSection("Pu239", "Capture", E_fast)[0]
-S_c_th_Pu9 = cS.crossSection("Pu239", "Capture", E_th)[0]
-S_f_fast_Pu9 = cS.crossSection("Pu239", "Fission", E_fast)[0]
-S_f_th_Pu9 = cS.crossSection("Pu239", "Fission", E_th)[0]
+S_c_fast_Pu9 = cS.crossSection("Pu239", "Capture", E_fast)[0] * barn
+S_c_th_Pu9 = cS.crossSection("Pu239", "Capture", E_th)[0] * barn
+S_f_fast_Pu9 = cS.crossSection("Pu239", "Fission", E_fast)[0] * barn
+S_f_th_Pu9 = cS.crossSection("Pu239", "Fission", E_th)[0] * barn
 hl_Pu9 = hL.halfLife("Pu239", "Alpha")
-decay_Pu9 = hl_Pu9 / np.log(2)
+decay_Pu9 = np.log(2) / hl_Pu9
 S_a_fast_Pu9 = S_c_fast_Pu9 + S_f_fast_Pu9
 S_a_th_Pu9= S_c_th_Pu9 + S_f_th_Pu9
 
-S_c_fast_Pu0 = cS.crossSection("Pu240", "Capture", E_fast)[0]
-S_c_th_Pu0 = cS.crossSection("Pu240", "Capture", E_th)[0]
-S_f_fast_Pu0 = cS.crossSection("Pu240", "Fission", E_fast)[0]
-S_f_th_Pu0 = cS.crossSection("Pu240", "Fission", E_th)[0]
+S_c_fast_Pu0 = cS.crossSection("Pu240", "Capture", E_fast)[0] * barn
+S_c_th_Pu0 = cS.crossSection("Pu240", "Capture", E_th)[0] * barn
+S_f_fast_Pu0 = cS.crossSection("Pu240", "Fission", E_fast)[0] * barn
+S_f_th_Pu0 = cS.crossSection("Pu240", "Fission", E_th)[0] * barn
 hl_Pu0 = hL.halfLife("Pu240", "Alpha")
-decay_Pu0 = hl_Pu0 / np.log(2)
+decay_Pu0 = np.log(2) / hl_Pu0
 S_a_fast_Pu0 = S_c_fast_Pu0 + S_f_fast_Pu0
 S_a_th_Pu0 = S_c_th_Pu0 + S_f_th_Pu0
 
-S_c_fast_Xe5 = cS.crossSection("Xe135", "Capture", E_fast)[0]
-S_c_th_Xe5 = cS.crossSection("Xe135", "Capture", E_th)[0]
+S_c_fast_Xe5 = cS.crossSection("Xe135", "Capture", E_fast)[0] * barn
+S_c_th_Xe5 = cS.crossSection("Xe135", "Capture", E_th)[0] * barn
 hl_Xe5 = hL.halfLife("Xe135", "BetaMinus")
-decay_Xe5 = hl_Xe5 / np.log(2)
+decay_Xe5 = np.log(2) / hl_Xe5
 
 decay_FP_str = 1
 decay_n_fast = np.log(2)/(5e-4)
@@ -177,7 +178,7 @@ def compute_initial_conditions(fuelCompo, m_fuel):
     xU5 = MU5 / (MU5 + 2 * MO)
     xU8 = MU8 / (MU8 + 2 * MO)
     xPu9 = MPu9 / (MPu9 + 2 * MO)
-    xTh2 = MTh2 / (MTh2 + 2 * MO / MTh2)
+    xTh2 = MTh2 / (MTh2 + 2 * MO)
 
     mU5 = xU5 * fuelCompo.U235 * m_fuel
     mU8 = xU8 * fuelCompo.U238 * m_fuel
@@ -215,8 +216,51 @@ def reactorModel(fuelCompo, FPCompo, t_final, n_th_init, n_fa_init, mTot):
     :return fuelBurnup: array
             depending on the fuel, returns the burnup
     """
-    fuelBurnup=0
-    return fuelBurnup
+    _, N_init = compute_initial_conditions(fuelCompo, mTot)
+    # U5, U8, U9, Np9, Pu9, Pu0, n_fast, n_th, FP_str, FP, Xe5, CTRL_fast, CTRL_th = X
+    y0 = [N_init["U5"], N_init["U8"], 0, 0, N_init["Pu9"], 0, n_fa_init, n_th_init, 0, 0, 0, 0, 0]
+    t0, tf = 1e-4, t_final
+    t, y = euler_explicite(function, y0, t0, tf, FPCompo)
+
+    return t, y
+    
+    # fuelBurnup=0
+    # return fuelBurnup
+
+
+def plot_results(t, y):
+    U5 = y[:, 0]
+    U8 = y[:, 1]
+    U9 = y[:, 2]
+    Np9 = y[:, 3]
+    Pu9 = y[:, 4]
+    Pu0 = y[:, 5]
+    n_fast = y[:, 6]
+    n_th = y[:, 7]
+    FP = y[:, 9]
+    Xe5 = y[:, 10]
+
+    plt.figure(figsize=(12, 8))
+    # plt.plot(t, U5, label='U235')
+    plt.plot(t, U8, label='U238')
+    # plt.plot(t, U9, label='U239')
+    # plt.plot(t, Np9, label='Np239')
+    # plt.plot(t, Pu9, label='Pu239')
+    # plt.plot(t, Pu0, label='Pu240')
+    # plt.plot(t, FP, label='Fission Products')
+    # plt.plot(t, Xe5, label='Xe135')
+    # plt.plot(t, n_fast, label='Fast Neutrons')
+    # plt.plot(t, n_th, label='Thermal Neutrons')
+
+    plt.xlabel('Time (s)')
+    plt.ylabel('Number of nuclei')
+    plt.title('Evolution of Nuclei in the Reactor')
+    plt.legend()
+    plt.grid()
+    plt.loglog()
+    plt.show()
+
+
 
 class Fuel:
     def __init__(self):
@@ -231,8 +275,29 @@ class FP:
         self.Xe135 = 0.5
         self.FP = 0.95
 
+
+class PID:
+    def __init__(self, Kp, Ki, Kd):
+        self.Kp = Kp
+        self.Ki = Ki
+        self.Kd = Kd
+        self.integral = 0
+        self.prev_error = 0
+
+    def update(self, error, dt):
+        self.integral += error * dt
+        derivative = (error - self.prev_error) / dt if dt > 0 else 0
+        output = self.Kp * error + self.Ki * self.integral + self.Kd * derivative
+        self.prev_error = error
+        return output
+
+
 fuelCompo = Fuel()
 FPCompo = FP()
 
+n_th0 = 0
+n_fast0 = 1e10 / V
 
 print_data(fuelCompo)
+t, y = reactorModel(fuelCompo, FPCompo, 10, n_th0, n_fast0, m_fuel)
+plot_results(t, y)
