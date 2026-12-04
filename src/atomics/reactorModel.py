@@ -2,10 +2,10 @@ import numpy as np
 import sys
 import matplotlib.pyplot as plt
 
-import molarMass as mM
-import halfLife as hL
-import crossSection as cS
-from controller import PID
+from atomics import molarMass as mM
+from atomics import halfLife as hL
+from atomics import crossSection as cS
+from atomics.controller import PID
 
 dt = 1e-4
 
@@ -126,6 +126,9 @@ def function(t, X, FP_class):
     phi_th = n_th * v_th
     phi_fast = n_fast * v_fast
 
+    N_des_beta = 0
+    N_des_gamma = 0
+
     new_U5 = -U5 * (S_a_fast_U5 * phi_fast + S_a_th_U5 * phi_th + decay_U5)
     new_U8 = -U8 * (S_a_fast_U8 * phi_fast + S_a_th_U8 * phi_th + decay_U8)
     new_U9 = -U9 * (S_a_fast_U9 * phi_fast + S_a_th_U9 * phi_th + decay_U9) + U8 * (S_c_fast_U8 * phi_fast + S_c_th_U8 * phi_th)
@@ -151,7 +154,10 @@ def function(t, X, FP_class):
     new_n_fast = nu * Sum_fission + decay_FP_str * FP_str - n_fast * decay_n_fast - CTRL_fast * phi_fast - Sum_absorption_fast - Xe5 * S_c_fast_Xe5 * phi_fast
     new_n_th = n_fast * decay_n_fast - CTRL_th * phi_th - Sum_absorption_th - Xe5 * S_c_th_Xe5 * phi_th
 
-    return new_U5, new_U8, new_U9, new_Np9, new_Pu9, new_Pu0, new_n_fast, new_n_th, new_FP_str, new_FP, new_Xe5, 0, 0
+    E_fission = Sum_fission * 200 # Mev
+    E_des = (N_des_beta + N_des_gamma) * 15 # Mev
+
+    return new_U5, new_U8, new_U9, new_Np9, new_Pu9, new_Pu0, new_n_fast, new_n_th, new_FP_str, new_FP, new_Xe5, 0, 0, E_fission
 
 
 def euler_explicite(f, y0, t0, tf, *args):
@@ -233,6 +239,3 @@ class FP:
 
 fuelCompo = Fuel()
 FPCompo = FP()
-
-
-print_data(fuelCompo)
