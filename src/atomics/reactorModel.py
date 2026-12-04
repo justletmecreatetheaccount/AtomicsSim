@@ -168,7 +168,7 @@ def euler_explicite(f, y0, t0, tf, *args):
     y[0] = y0
 
     for k in range(n_steps):
-        dydt = np.array(f(t[k], y[k], *args))
+        dydt = np.array(f(t[k], y[k], *args)[:-1])
         y[k+1] = y[k] + dt * dydt
         t[k+1] = t[k] + dt
 
