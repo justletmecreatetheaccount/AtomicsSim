@@ -19,6 +19,8 @@ m_fuel = 25
 barn = 1e-28
 V = 10 # m3
 
+S_CTRL_MAX = 20.0 # 1/m
+
 S_c_fast_U5 = cS.crossSection("U235", "Capture", E_fast)[0] * barn
 S_c_th_U5 = cS.crossSection("U235", "Capture", E_th)[0] * barn
 S_f_fast_U5 = cS.crossSection("U235", "Fission", E_fast)[0] * barn
@@ -121,10 +123,23 @@ def print_data(fuelCompo):
     print(f"Total number of nuclei: {sum(N.values()):.3e}")
 
 
-def function(t, X, FP_class):
+def function(dt, X, u, FP_class):
     U5, U8, U9, Np9, Pu9, Pu0, n_fast, n_th, FP_str, FP, Xe5, CTRL_fast, CTRL_th = X
     phi_th = n_th * v_th
     phi_fast = n_fast * v_fast
+
+    # controel
+    # CTRL_fast = (u * S_CTRL_MAX)
+    # CTRL_th = (u * S_CTRL_MAX)
+    CTRL_fast = S_CTRL_MAX * 10 ** (-8 * (1 - u))
+    CTRL_th = CTRL_fast
+
+    L_fast = CTRL_fast * v_fast
+    L_th = CTRL_th * v_th
+
+    loss_fast = n_fast * L_fast / (1 + dt * L_fast)
+    loss_th = n_th * L_th / (1 + dt * L_th)
+
 
     N_des_beta = 0
     N_des_gamma = 0
@@ -151,32 +166,54 @@ def function(t, X, FP_class):
     new_FP = decay_FP_str * FP_str + Xe5 * (decay_Xe5 + S_c_fast_Xe5 * phi_fast + S_c_th_Xe5 * phi_th)
     new_Xe5 = FP_class.Xe135 * nu * Sum_fission - Xe5 * (decay_Xe5 + S_c_fast_Xe5 * phi_fast + S_c_th_Xe5 * phi_th)
 
-    new_n_fast = (nu * Sum_fission + decay_FP_str * FP_str - CTRL_fast * phi_fast - Sum_absorption_fast - Xe5 * S_c_fast_Xe5 * phi_fast)/V - n_fast * decay_n_fast
-    new_n_th = n_fast * decay_n_fast - (CTRL_th * phi_th + Sum_absorption_th + Xe5 * S_c_th_Xe5 * phi_th) / V
+    new_n_fast = (nu * Sum_fission + decay_FP_str * FP_str - Sum_absorption_fast - Xe5 * S_c_fast_Xe5 * phi_fast)/V - n_fast * decay_n_fast - loss_fast
+    new_n_th = n_fast * decay_n_fast - (Sum_absorption_th + Xe5 * S_c_th_Xe5 * phi_th) / V - loss_th
 
     E_fission = Sum_fission * 200 # Mev
     E_des = (N_des_beta + N_des_gamma) * 15 # Mev
 
-    return new_U5, new_U8, new_U9, new_Np9, new_Pu9, new_Pu0, new_n_fast, new_n_th, new_FP_str, new_FP, new_Xe5, 0, 0, E_fission
+    P = (E_fission + E_des) * eV
+
+    return new_U5, new_U8, new_U9, new_Np9, new_Pu9, new_Pu0, new_n_fast, new_n_th, new_FP_str, new_FP, new_Xe5, 0, 0, P
 
 
-def euler_explicite(f, y0, t0, tf, *args):
+def euler_explicite(f, y0, t0, tf, u0, P_set, pid, *args):
     n_steps = int(round((tf-t0) / dt))
     t = np.zeros(n_steps + 1)
     y = np.zeros((n_steps + 1, len(y0)))
-    y[0] = y0
+    u = np.zeros(n_steps + 1)
+    P = np.zeros(n_steps + 1)
 
-    E = 0
+    u_k = u0
+
+    y[0] = y0
+    u[0] = u0
+    P[-1] = P_set
 
     for k in range(n_steps):
-        func = f(t[k], y[k], *args)
+
+        # PID barre de controle
+        e = (P[k-1] - P_set) / P_set
+
+        u_unsat = u0 + pid.update(e, dt)
+        u_cmd = np.clip(u_unsat, 0.0, 1.0)
+
+        if (u_unsat - u_cmd) * e > 0:  # anti-windup
+            pid.integral -= e * dt
+
+        #u_k += np.clip(u_cmd - u_k, -rate_max * dt_c, rate_max * dt_c)
+        u_k += np.clip(u_cmd - u_k, -1 * dt, dt)
+
+        # integrateur
+        func = f(dt, y[k], u_k, *args)
         dydt = np.array(func[:-1])
+        P[k] = func[-1]
+        u[k] = u_k
         y[k+1] = y[k] + dt * dydt
         t[k+1] = t[k] + dt
 
-        E += func[-1]
-
-    return t, y, E
+    P[-1], u[-1] = P[-2], u[-2]
+    return t, y, P, u
     
 def compute_initial_conditions(fuelCompo, m_fuel):
     MU5 = mM.molarMass("U235")
@@ -224,15 +261,15 @@ def reactorModel(fuelCompo, FPCompo, t_final, n_th_init, n_fa_init, mTot):
     :param mTot: double
             total number of kg of fuel at the initial state in [kg]
     :return fuelBurnup: array
-            depending on the fuel, returns the burnup, Energy
+            depending on the fuel, returns the burnup, Puissance
     """
     _, N_init = compute_initial_conditions(fuelCompo, mTot)
     # U5, U8, U9, Np9, Pu9, Pu0, n_fast, n_th, FP_str, FP, Xe5, CTRL_fast, CTRL_th = X
     y0 = [N_init["U5"], N_init["U8"], 0, 0, N_init["Pu9"], 0, n_fa_init, n_th_init, 0, 0, 0, 0, 0]
     t0, tf = 1e-4, t_final
-    t, y, E = euler_explicite(function, y0, t0, tf, FPCompo)
+    t, y, P, u = euler_explicite(function, y0, t0, tf, 1, 3000, PID(0.28, 0.041, 0.01), FPCompo)
 
-    return t, y, E
+    return t, y, P, u
 
     # fuelBurnup=0
     # return fuelBurnup
@@ -288,6 +325,23 @@ def plot_factors(t, y):
     plt.loglog()
     plt.show()
 
+def plot_power(t, P, u):
+    _, ax1 = plt.subplots()
+    ax2 = ax1.twinx()
+
+    ax1.plot(t, P, 'b-', label="Thermal Power")
+    ax2.plot(t, u, 'r--', label="Control (u)")
+
+    ax1.set(xlabel='Time (s)', ylabel='Thermal Power (MW)', xscale='log', yscale='log')
+    ax2.set(ylabel='u', ylim=(0, 1))
+    ax1.grid(True, which='both')
+
+    lines = ax1.get_lines() + ax2.get_lines()
+    ax1.legend(lines, [l.get_label() for l in lines])
+    plt.title('Evolution of the Thermal Power in the Reactor')
+    plt.show()
+
+
 class Fuel:
     def __init__(self):
         # MOX : PuO2 + UO2 + ThO2
@@ -323,12 +377,122 @@ FPCompo = FP()
 
 n_th0 = 0
 n_fast0 = 1e10 / V
-
 t_final = 500
 
 print_data(fuelCompo)
-t, y, E = reactorModel(fuelCompo, FPCompo, t_final, n_th0, n_fast0, m_fuel)
 
-print(f"Energy: {E}Mev - {E*eV/t_final}MW")
+
+t, y, P, u = reactorModel(fuelCompo, FPCompo, t_final, n_th0, n_fast0, m_fuel)
+
 plot_factors(t, y)
+plot_power(t, P, u)
 plot_results(t, y)
+
+
+# from scipy.optimize import minimize
+#
+# class FixedPID:
+#     """PID factice : garde u constant (test en boucle ouverte)."""
+#     integral = 0.0
+#     def update(self, error, dt):
+#         return 0.0
+#
+# def simulate(f, y0, t0, tf, P_set, u0, args, gains=None):
+#     """gains=None -> u constant = u0 ; sinon gains=(Kp, Ki, Kd)."""
+#     pid = FixedPID() if gains is None else PID(*gains)
+#     return euler_explicite(f, y0, t0, tf, u0, P_set, pid, *args)
+#
+# def plot_runs(runs, P_set, title="", logx=False, logy=False):
+#     """runs : liste de (label, t, P, u). Puissance en haut, barres en bas."""
+#     fig, (axP, axU) = plt.subplots(2, 1, sharex=True, figsize=(10, 7),
+#                                    gridspec_kw={"height_ratios": [2, 1]})
+#     for label, t, P, u in runs:
+#         axP.plot(t, P, label=label)
+#         axU.plot(t, u, label=label)
+#     axP.axhline(P_set, color="k", ls=":", label="Consigne")
+#     axP.set(ylabel="Thermal Power (MW)", title=title)
+#     axU.set(xlabel="Time (s)", ylabel="Control rods u", ylim=(-0.05, 1.05))
+#     if logx: axP.set_xscale("log")
+#     if logy: axP.set_yscale("log")
+#     for ax in (axP, axU):
+#         ax.grid(True, which="both")
+#     axP.legend()
+#     plt.tight_layout()
+#     plt.show()
+#
+# def plot_open_loop(f, y0, t0, tf, P_set, args, u_values=(0.0, 0.2, 0.5, 0.8, 1.0)):
+#     runs = []
+#     for uf in u_values:
+#         t, y, P, u = simulate(f, y0, t0, tf, P_set, uf, args)
+#         runs.append((f"u = {uf}", t, P, u))
+#     plot_runs(runs, P_set, "Boucle ouverte", logy=True)
+#
+# def cost(log_gains, f, y0, t0, tf, P_set, u0, args, use_kd=False, u_eq=None):
+#     Kp, Ki = 10 ** log_gains[0], 10 ** log_gains[1]
+#     Kd = 10 ** log_gains[2] if use_kd else 0.0
+#
+#     pid = PID(Kp, Ki, Kd)
+#     if u_eq is not None:
+#         pid.integral = (u_eq - u0) / Ki
+#
+#     try:
+#         t, y, P, u = euler_explicite(f, y0, t0, tf, u0, P_set, pid, *args)
+#     except (FloatingPointError, ValueError, OverflowError):
+#         return 1e6
+#     if not (np.all(np.isfinite(P)) and np.all(np.isfinite(y))):
+#         return 1e6
+#
+#     e = np.clip((P - P_set) / P_set, -1, 5)          # évite les coûts énormes et plats
+#     itae = np.sum(t * np.abs(e)) * dt / tf**2
+#     overshoot = max(0.0, np.max(P) / P_set - 1.0)
+#     chatter = np.sum(np.abs(np.diff(u))) / tf
+#     e_final = np.mean(np.abs(e[int(0.8 * len(e)):]))
+#     return itae + 5.0 * overshoot + 0.01 * chatter + 10.0 * e_final
+#
+#
+# def tune_pid(f, y0, t0, tf, P_set, u0, args=(), use_kd=False, u_eq=None,
+#              x0=(-0.5, -1.0, -3.0), plot=True):
+#     n = 3 if use_kd else 2
+#     x0 = np.array(x0[:n], dtype=float)
+#     history = []                                      # (Kp, Ki, coût) à chaque évaluation
+#
+#     def fun(x):
+#         c = cost(x, f, y0, t0, tf, P_set, u0, args, use_kd, u_eq)
+#         history.append((10 ** x[0], 10 ** x[1], c))
+#         return c
+#
+#     simplex = np.vstack([x0] + [x0 + 0.7 * np.eye(n)[i] for i in range(n)])
+#     res = minimize(fun, x0, method="Nelder-Mead",
+#                    options={"initial_simplex": simplex, "xatol": 0.05,
+#                             "fatol": 1e-3, "maxiter": 60})
+#     gains = 10 ** res.x
+#     out = {"Kp": gains[0], "Ki": gains[1],
+#            "Kd": gains[2] if use_kd else 0.0, "cost": res.fun}
+#
+#     if plot:
+#         # 1) convergence de l'optimiseur
+#         c = np.array([h[2] for h in history])
+#         plt.figure(figsize=(8, 4))
+#         plt.semilogy(np.minimum.accumulate(c), label="Meilleur coût")
+#         plt.semilogy(c, ".", alpha=0.4, label="Coût évalué")
+#         plt.xlabel("Évaluation"); plt.ylabel("Coût"); plt.grid(True, which="both")
+#         plt.legend(); plt.title("Convergence du réglage"); plt.show()
+#
+#         # 2) régulation : gains initiaux vs gains optimisés
+#         g0 = (10 ** x0[0], 10 ** x0[1], 10 ** x0[2] if use_kd else 0.0)
+#         g1 = (out["Kp"], out["Ki"], out["Kd"])
+#         runs = []
+#         for lab, g in ((f"Initial Kp={g0[0]:.2g}, Ki={g0[1]:.2g}", g0),
+#                        (f"Optimisé Kp={g1[0]:.2g}, Ki={g1[1]:.2g}", g1)):
+#             t, y, P, u = simulate(f, y0, t0, tf, P_set, u0, args, gains=g)
+#             runs.append((lab, t, P, u))
+#         plot_runs(runs, P_set, "Régulation de la puissance")
+#
+#     return out
+#
+# _, N_init = compute_initial_conditions(fuelCompo, m_fuel)
+# y0 = [N_init["U5"], N_init["U8"], 0, 0, N_init["Pu9"], 0, n_fast0, n_th0, 0, 0, 0, 0, 0]
+#
+# plot_open_loop(function, y0, 1e-4, 15, 3000, (FPCompo,))          # diagnostic d'abord
+# r = tune_pid(function, y0, 1e-4, 60, 3000, 0.5, args=(FPCompo,)) # tf court pour le réglage
+# print(r)
