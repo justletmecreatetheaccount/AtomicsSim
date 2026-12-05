@@ -27,8 +27,11 @@ def interpolate_cross_section(E, Sig, E_query):
 
     # np.interp does linear interpolation; do it in log-log space so that
     # the 1/sqrt(E) low-energy tail and decades-wide resonances behave well
-    logSig = np.interp(np.log10(E_query), np.log10(E), np.log10(Sig))
-    return 10 ** logSig
+    Sig_safe = np.maximum(Sig, 1e-30)  # évite log10(0)
+    logSig = np.interp(np.log10(E_query), np.log10(E), np.log10(Sig_safe))
+    sigma = 10 ** logSig
+    sigma[sigma < 1e-20] = 0.0  # les vrais zéros restent des zéros
+    return sigma
 
 
 def crossSection(X, Transfo, E_neutron):
