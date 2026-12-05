@@ -19,8 +19,8 @@ m_fuel = 25
 barn = 1e-28
 V = 10 # m3
 
-S_CTRL_fast_max = 20 # 1/m
-S_CTRL_th_max = 20 # 1/m
+S_CTRL_fast_max = 0.00015 # 1/m
+S_CTRL_th_max = 0.00000723 # 1/m
 
 S_c_fast_U5 = cS.crossSection("U235", "Capture", E_fast)[0] * barn
 S_c_th_U5 = cS.crossSection("U235", "Capture", E_th)[0] * barn
@@ -81,7 +81,7 @@ S_c_th_Xe5 = cS.crossSection("Xe135", "Capture", E_th)[0] * barn
 hl_Xe5 = hL.halfLife("Xe135", "BetaMinus")
 decay_Xe5 = np.log(2) / hl_Xe5
 
-decay_FP_str = 1
+decay_FP_str = np.log(2)
 decay_n_fast = np.log(2)/(5e-4)
 poison = 1
 
@@ -124,16 +124,10 @@ def print_data(fuelCompo):
     print(f"Total number of nuclei: {sum(N.values()):.3e}")
 
 
-def function(t, X, FP_class):
+def function(t, X, u, FP_class):
     U5, U8, U9, Np9, Pu9, Pu0, n_fast, n_th, FP_str, FP, Xe5 = X
     phi_th = n_th * v_th
     phi_fast = n_fast * v_fast
-
-    S_CTRL_fast = 0
-    S_CTRL_th = 0
-
-    N_des_beta = 0
-    N_des_gamma = 0
 
     new_U5 = -U5 * (S_a_fast_U5 * phi_fast + S_a_th_U5 * phi_th + decay_U5)
     new_U8 = -U8 * (S_a_fast_U8 * phi_fast + S_a_th_U8 * phi_th + decay_U8)
@@ -157,13 +151,17 @@ def function(t, X, FP_class):
     new_FP = decay_FP_str * FP_str + Xe5 * (decay_Xe5 + S_c_fast_Xe5 * phi_fast + S_c_th_Xe5 * phi_th)
     new_Xe5 = FP_class.Xe135 * nu * Sum_fission - Xe5 * (decay_Xe5 + S_c_fast_Xe5 * phi_fast + S_c_th_Xe5 * phi_th)
 
-    new_n_fast = (nu * Sum_fission + decay_FP_str * FP_str - Sum_absorption_fast - Xe5 * S_c_fast_Xe5 * phi_fast) / V - n_fast * decay_n_fast
-    new_n_th = n_fast * decay_n_fast - (Sum_absorption_th + Xe5 * S_c_th_Xe5 * phi_th) / V
+    lambda_fast = u * 32
+    lambda_th = u * 295
 
-    P_fission = Sum_fission * 200 # Mev
-    P_des = (N_des_beta + N_des_gamma) * 15 # Mev
+    new_n_fast = (nu * Sum_fission + decay_FP_str * FP_str - Sum_absorption_fast - Xe5 * S_c_fast_Xe5 * phi_fast) / V - n_fast * decay_n_fast - n_fast * lambda_fast
+    new_n_th = n_fast * decay_n_fast - (Sum_absorption_th + Xe5 * S_c_th_Xe5 * phi_th) / V - n_th * lambda_th
 
-    P_tot = (P_fission + P_des) * eV
+    P_fission = Sum_fission * 200 # MeV
+    P_FP_stab = decay_FP_str * FP_str * 7.5 # MeV -> 2PF avec 15 MeV => 7.5 MeV
+    P_fast2th = n_fast * decay_n_fast * V * (E_fast - E_th) * 1e-6
+
+    P_tot = (P_fission + P_FP_stab + P_fast2th) * eV
 
     return new_U5, new_U8, new_U9, new_Np9, new_Pu9, new_Pu0, new_n_fast, new_n_th, new_FP_str, new_FP, new_Xe5, P_tot
 
@@ -173,29 +171,26 @@ def euler_explicite(f, y0, t0, tf, P_target:int, pid:PID, *args):
     t = np.empty(n_steps + 1)
     y = np.empty((n_steps + 1, len(y0)))
     P = np.empty(n_steps + 1)
-    u = np.zeros(n_steps + 1)
+    u = np.empty(n_steps + 1)
 
     t[0] = t0
     y[0] = y0
     u[0] = 0.0
 
     for k in range(n_steps):
-        func = f(t[k], y[k], *args)
+        func = f(t[k], y[k], u[k], *args)
         P[k] = func[-1]
 
         dydt = np.array(func[:-1])
         t[k+1] = t[k] + dt
         y[k+1] = y[k] + dt * dydt
 
-        # Barres de contrôle : perte implicite, n <- n / (1 + λ·dt), avec λ = Σ_CTRL · v
-        y[k + 1, 6] /= 1 + dt * u[k] * S_CTRL_fast_max * v_fast
-        y[k + 1, 7] /= 1 + dt * u[k] * S_CTRL_th_max * v_th
-
         # control
         # e = (P[k] - P_target) / P_target
         # u[k+1] = pid.update2(e, dt, 0, 1)
+        u[k + 1] = u[k]
 
-    P[-1] = f(t[-1], y[-1], *args)[-1]
+    P[-1] = f(t[-1], y[-1], u[-1], *args)[-1]
     return t, y, u, P
     
 def compute_initial_conditions(fuelCompo, m_fuel):
@@ -246,15 +241,18 @@ def reactorModel(fuelCompo, FPCompo, t_final, n_th_init, n_fa_init, mTot):
     :return fuelBurnup: array
             depending on the fuel, returns the burnup
     """
-    _, N_init = compute_initial_conditions(fuelCompo, mTot)
+    m, N_init = compute_initial_conditions(fuelCompo, mTot)
     # U5, U8, U9, Np9, Pu9, Pu0, n_fast, n_th, FP_str, FP, Xe5 = X
     y0 = [N_init["U5"], N_init["U8"], 0, 0, N_init["Pu9"], 0, n_fa_init, n_th_init, 0, 0, 0]
     t0, tf = 1e-4, t_final
     t, y, u, P = euler_explicite(function, y0, t0, tf, 3000, PID(0.0001, 0.392, 0.0), FPCompo)
 
+
     return t, y, u, P
 
-    # fuelBurnup=0
+    # mass = sum(m.values())
+    # E = np.cumsum(P) * dt / 86400  # MW·s -> MWd
+    # fuelBurnup = E / mass
     # return fuelBurnup
 
 def compute_multiplication_factor(n_fast, n_th):
@@ -278,16 +276,16 @@ def plot_results(t, y):
     Xe5 = y[:, 10]
 
     plt.figure(figsize=(12, 8))
-    # plt.plot(t, U5, label='U235')
+    plt.plot(t, U5, label='U235')
     plt.plot(t, U8, label='U238')
-    # plt.plot(t, U9, label='U239')
-    # plt.plot(t, Np9, label='Np239')
-    # plt.plot(t, Pu9, label='Pu239')
-    # plt.plot(t, Pu0, label='Pu240')
-    # plt.plot(t, FP, label='Fission Products')
-    # plt.plot(t, Xe5, label='Xe135')
-    # plt.plot(t, n_fast, label='Fast Neutrons')
-    # plt.plot(t, n_th, label='Thermal Neutrons')
+    plt.plot(t, U9, label='U239')
+    plt.plot(t, Np9, label='Np239')
+    plt.plot(t, Pu9, label='Pu239')
+    plt.plot(t, Pu0, label='Pu240')
+    plt.plot(t, FP, label='Fission Products')
+    plt.plot(t, Xe5, label='Xe135')
+    plt.plot(t, n_fast, label='Fast Neutrons')
+    plt.plot(t, n_th, label='Thermal Neutrons')
 
     plt.xlabel('Time (s)')
     plt.ylabel('Number of nuclei')
@@ -313,9 +311,9 @@ def plot_control_and_power(t, u, P):
     ax2 = ax1.twinx()
 
     ax1.plot(t, P, "C0", label="Thermal Power (MW)")
+    ax1.hlines(3000, t[0], t[-1], linestyles="dashed", colors="black", label="Target Power (MW)")
     ax2.plot(t, u, "C1", label="controls")
 
-    ax1.set_xscale("log")
     ax1.set_xlabel("time")
     ax1.set_ylabel("Thermal Power (MW)", color="C0")
     ax2.set_ylabel("controls", color="C1")
@@ -368,7 +366,9 @@ if __name__ == "__main__":
     n_fast0 = 1e10 / V
 
     print_data(fuelCompo)
-    t, y, u, P = reactorModel(fuelCompo, FPCompo, 500, n_th0, n_fast0, m_fuel)
+    # print(f"burnup: {reactorModel(fuelCompo, FPCompo, 200, n_th0, n_fast0, m_fuel)}")
+    t, y, u, P = reactorModel(fuelCompo, FPCompo, 200, n_th0, n_fast0, m_fuel)
 
-    plot_factors(t, y)
+    # plot_factors(t, y)
+    plot_results(t, y)
     plot_control_and_power(t, u, P)
