@@ -283,6 +283,21 @@ def plot_factors(t, y):
     plt.loglog()
     plt.show()
 
+def plot_control_and_power(t, u, P):
+    fig, ax1 = plt.subplots()
+    ax2 = ax1.twinx()
+
+    ax1.plot(t, P, "C0", label="Thermal Power (MW)")
+    ax2.plot(t, u, "C1", label="controls")
+
+    ax1.set_xscale("log")
+    ax1.set_xlabel("time")
+    ax1.set_ylabel("Thermal Power (MW)", color="C0")
+    ax2.set_ylabel("controls", color="C1")
+    ax2.set_ylim(0, 1)
+
+    plt.show()
+
 class Fuel:
     def __init__(self):
         # MOX : PuO2 + UO2 + ThO2
