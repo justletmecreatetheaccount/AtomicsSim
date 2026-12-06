@@ -154,8 +154,8 @@ def function(t, X, FP_class):
     new_n_fast = (nu * Sum_fission + decay_FP_str * FP_str - CTRL_fast * phi_fast - Sum_absorption_fast - Xe5 * S_c_fast_Xe5 * phi_fast)/V - n_fast * decay_n_fast
     new_n_th = n_fast * decay_n_fast - (CTRL_th * phi_th + Sum_absorption_th + Xe5 * S_c_th_Xe5 * phi_th) / V
 
-    E_fission = Sum_fission * 200 # Mev
-    E_des = (N_des_beta + N_des_gamma) * 15 # Mev
+    E_fission = Sum_fission * 200 # Mev/s (It'a power despite the name)
+    E_des = (N_des_beta + N_des_gamma) * 15 # Mev/s (same)
 
     return new_U5, new_U8, new_U9, new_Np9, new_Pu9, new_Pu0, new_n_fast, new_n_th, new_FP_str, new_FP, new_Xe5, 0, 0, E_fission
 
@@ -322,5 +322,5 @@ n_fast0 = 1e10 / V
 print_data(fuelCompo)
 t, y = reactorModel(fuelCompo, FPCompo, 500, n_th0, n_fast0, m_fuel)
 
-plot_factors(t, y)
-# plot_results(t, y)
+# plot_factors(t, y)
+plot_results(t, y)
