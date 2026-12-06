@@ -293,7 +293,7 @@ class Fuel:
 
 class FP:
     def __init__(self):
-        self.Xe135 = 0.5
+        self.Xe135 = 0.05
         self.FP = 0.95
 
 
