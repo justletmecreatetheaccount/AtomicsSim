@@ -271,7 +271,7 @@ def euler_explicite(f, y0, t0, tf, P_target:int, pid:PID, *args):
 
     b = False
 
-    for k in range(n_steps):
+    for k in tqdm(range(n_steps)):
         func = f(t[k], y[k], u[k], *args)
         P[k] = func[-1]
 
