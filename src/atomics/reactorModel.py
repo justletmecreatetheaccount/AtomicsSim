@@ -183,6 +183,8 @@ def function(t, X, u, FP_class):
 
     P_tot = (P_fission + P_FP_stab + P_fast2th) * eV
 
+
+
     return new_U5, new_U8, new_U9, new_Np9, new_Pu9, new_Pu0, new_n_fast, new_n_th, new_FP_str, new_FP, new_Xe5, P_tot
 
 
@@ -195,7 +197,9 @@ def euler_explicite(f, y0, t0, tf, P_target:int, pid:PID, *args):
 
     t[0] = t0
     y[0] = y0
-    u[0] = 0.1
+    u[0] = 0.55
+
+    b = False
 
     for k in range(n_steps):
         func = f(t[k], y[k], u[k], *args)
@@ -207,11 +211,15 @@ def euler_explicite(f, y0, t0, tf, P_target:int, pid:PID, *args):
 
         # control
         e = np.log(P[k] / P_target)
-        u[k+1] = pid.update_v2(e, dt, u[k], 0.1, 1, 0.05) # 0.609 0.977 0.000155
+        if(b or e > 0):
+            b = True
+            u[k+1] = pid.update_v2(e, dt, u[k], 0.1, 1, 0.05) # 0.609 0.977 0.000155
+        else:
+            u[k+1] = u[k]
 
     P[-1] = f(t[-1], y[-1], u[-1], *args)[-1]
     return t, y, u, P
-    
+
 def compute_initial_conditions(fuelCompo, m_fuel):
     MU5 = mM.molarMass("U235")
     MU8 = mM.molarMass("U238")
@@ -338,7 +346,7 @@ def plot_control_and_power(t, u, P):
     ax2.set_ylabel("controls", color="C1")
     ax2.set_ylim(0, 1)
 
-    ax1.set_xscale('log')
+    # ax1.set_xscale('log')
     plt.show()
 
 class Fuel:
