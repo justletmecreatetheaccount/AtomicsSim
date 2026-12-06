@@ -232,7 +232,6 @@ def function(t, X, u, FP_class):
     new_n_fast = (nu * Sum_fission - Sum_absorption_fast) / V - n_fast * decay_n_fast
     new_n_th = n_fast * decay_n_fast - Sum_absorption_th / V
 
-    E_fission = Sum_fission * 200 # Mev/s (It'a power despite the name)
     if(delayed_neutron):
         new_FP_str += FP_class.FP * nu * Sum_fission - decay_FP_str * FP_str
         new_n_fast += decay_FP_str * FP_str / V
@@ -251,8 +250,8 @@ def function(t, X, u, FP_class):
         new_n_fast -= Xe5 * S_c_fast_Xe5 * phi_fast / V
         new_n_th -= Xe5 * S_c_th_Xe5 * phi_th / V
 
-    P_fission = Sum_fission * 200 # MeV
-    P_FP_stab = decay_FP_str * FP_str * 7.5 # MeV -> 2PF avec 15 MeV => 7.5 MeV
+    P_fission = Sum_fission * 200 # MeV/s 
+    P_FP_stab = decay_FP_str * FP_str * 7.5 # MeV/s -> 2PF avec 15 MeV => 7.5 MeV
     P_fast2th = n_fast * decay_n_fast * V * (E_fast - E_th) * 1e-6
 
     P_tot = (P_fission + P_FP_stab + P_fast2th) * eV
@@ -334,6 +333,10 @@ def reactorModel(fuelCompo, FPCompo, t_final, n_th_init, n_fa_init, mTot):
     :return fuelBurnup: array
             depending on the fuel, returns the burnup
     """
+    if FPCompo.Xe135 + FPCompo.Xe135 > 1.0 :
+        print(f"Fission products fractions are wrong. Producing {FPCompo.Xe135 + FPCompo.Xe135} times what you should")
+    if fuelCompo.Pu239 + fuelCompo.Th232 + fuelCompo.U235 + fuelCompo.U238 > 1.0 :
+        print(f"Fuel composition fractions are wrong.")
     m, N_init = compute_initial_conditions(fuelCompo, mTot)
     # U5, U8, U9, Np9, Pu9, Pu0, n_fast, n_th, FP_str, FP, Xe5 = X
     y0 = [N_init["U5"], N_init["U8"], 0, 0, N_init["Pu9"], 0, n_fa_init, n_th_init, 0, 0, 0]
