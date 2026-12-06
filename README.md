@@ -1,23 +1,39 @@
-# Docs
+# crossSection.py
 
-### crossSection.py
+## load_endf_section :
+Loads the json data files obtained from the IAEA website (we are using JEFF-4.0)
 
-`load_endf_section`: charge les datas du fichier json concerné et renvoie les valeurs d'Energie, de section efficace.
+## interpolate_cross_section :
+Interpolates the data for the given point. Usefull to fill in the gaps between datapoints if needed.
 
-`interpolate_cross_section`: ???
+## crossSection :
 
-`crossSection`: ??? 
+Loads the data file with load_endf_section and gets all needed data points through the interpolation function
 
-### helfLife.py
+# halfLife.py
 
-`halfLife`: renvoie la valeur de demi-vie d'un produit donné sous une transformation specifique.
+Loads the according json file and extracts the needed data
 
-### molarMass.py
+# molarMass.py
 
-`molarMass`: renvoie la masse molaire d'un element donné en kg/mol
+Reads in the molar_masses dictionary. The dictionary is created with print_mm_dict.py which uses the output of crawler.py.
+crawler.py fetches the right pages and downloads the html. From these html files print_mm_dict.py extracts the usefull data with a regex and prints the dictionary to the console to be copied to the molarMass python file.
+Works this way to not load a file each time a request for a molar mass is made.
 
-### reactorModel.py
+# reactorModel.py
 
+## function :
 
+Implements the ODE for our reactor.
 
+## euler_explicite :
 
+In the name.
+
+## print_data :
+
+Utility function to check intital data.
+
+## compute_initial_conditions :
+
+Get the initial conditions from the input.

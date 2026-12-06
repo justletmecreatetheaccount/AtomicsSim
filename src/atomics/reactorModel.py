@@ -1,6 +1,6 @@
+from tqdm import tqdm
 import numpy as np
 import matplotlib.pyplot as plt
-from PIL.ImageMath import lambda_eval
 
 import molarMass as mM
 import halfLife as hL
@@ -86,6 +86,78 @@ decay_FP_str = np.log(2)
 decay_n_fast = np.log(2)/(5e-4)
 poison = 1
 
+class Fuel:
+    def __init__(self):
+        # MOX : PuO2 + UO2 + ThO2
+        self.U235 = 0.03
+        self.U238 = 0.97
+        self.Pu239 = 0
+        self.Th232 = 0
+
+class FP:
+    def __init__(self):
+        self.Xe135 = 0.05
+        self.FP = 0.95
+
+
+class PID:
+    def __init__(self, Kp, Ki, Kd):
+        self.Kp = Kp
+        self.Ki = Ki
+        self.Kd = Kd
+        self.integral = 0
+        self.prev_error = 0
+
+    def update(self, error, dt):
+        self.integral += error * dt
+        derivative = (error - self.prev_error) / dt if dt > 0 else 0
+        output = self.Kp * error + self.Ki * self.integral + self.Kd * derivative
+        self.prev_error = error
+        return output
+
+    def update_v(self, error, dt, u_prev, u_min = -np.inf, u_max = np.inf, rate=np.inf):
+        self.integral += error * dt
+        derivative = (error - self.prev_error) / dt if dt > 0 else 0
+        u_unsat = self.Kp * error + self.Ki * self.integral + self.Kd * derivative
+
+        du = np.clip(u_unsat - u_prev, -rate * dt, rate * dt)
+        u = np.clip(u_prev + du, u_min, u_max)
+
+        self.prev_error = error
+        return u
+
+    def update2(self, error, dt, u_min = -np.inf, u_max = np.inf):
+        derivative = (error - self.prev_error) / dt if dt > 0 else 0
+        u_unsat = self.Kp * error + self.Ki * self.integral + self.Kd * derivative
+        u = np.clip(u_unsat, u_min, u_max)
+        self.integral += (error + (1 / self.Kp) * (u - u_unsat)) * dt  # anti-windup # Back-calculation
+        self.prev_error = error
+        return u
+
+    def update_v2(self, error, dt, u_prev, u_min = -np.inf, u_max = np.inf, rate=np.inf):
+        derivative = (error - self.prev_error) / dt if dt > 0 else 0
+        u_unsat = self.Kp * error + self.Ki * self.integral + self.Kd * derivative
+
+        du = np.clip(u_unsat - u_prev, -rate * dt, rate * dt)
+        u = np.clip(u_prev + du, u_min, u_max)
+
+        self.integral += (error + (1 / self.Kp) * (u - u_unsat)) * dt  # anti-windup # Back-calculation
+        self.prev_error = error
+        return u
+
+    def update_v3(self, error, dt, u_prev, u_min = -np.inf, u_max = np.inf, rate=np.inf):
+        derivative = (error - self.prev_error) / dt if dt > 0 else 0
+        u_unsat = self.Kp * error + self.Ki * self.integral + self.Kd * derivative
+
+        du = np.clip(u_unsat - u_prev, -rate * dt, rate * dt)
+        u = np.clip(u_prev + du, u_min, u_max)
+
+        if(np.exp(error) < 0.01): # freez demarage
+            self.integral += (error + (1 / self.Kp) * (u - u_unsat)) * dt  # anti-windup # Back-calculation
+
+        self.prev_error = error
+        return u
+
 def print_data(fuelCompo):
     # Claude 
     print("=== Paramètres généraux ===")
@@ -143,6 +215,7 @@ def function(t, X, u, FP_class):
 
     Sum_fission = U5 * (S_f_fast_U5 * phi_fast + S_f_th_U5 * phi_th) + U8 * (S_f_fast_U8 * phi_fast + S_f_th_U8 * phi_th) + U9 * (S_f_fast_U9 * phi_fast + S_f_th_U9 * phi_th)
     Sum_fission += Pu9 * (S_f_fast_Pu9 * phi_fast + S_f_th_Pu9 * phi_th) + Pu0 * (S_f_fast_Pu0 * phi_fast + S_f_th_Pu0 * phi_th)
+    Sum_fission += Np9 * (S_f_fast_Np9 * phi_fast + S_f_th_Np9 * phi_th)
 
     Sum_absorption_fast = U5 * (S_a_fast_U5 * phi_fast) + U8 * (S_a_fast_U8 * phi_fast) + U9 * (S_a_fast_U9 * phi_fast)
     Sum_absorption_fast += Pu9 * (S_a_fast_Pu9 * phi_fast) + Pu0 * (S_a_fast_Pu0 * phi_fast)
@@ -177,8 +250,8 @@ def function(t, X, u, FP_class):
         new_n_fast -= Xe5 * S_c_fast_Xe5 * phi_fast / V
         new_n_th -= Xe5 * S_c_th_Xe5 * phi_th / V
 
-    P_fission = Sum_fission * 200 # MeV
-    P_FP_stab = decay_FP_str * FP_str * 7.5 # MeV -> 2PF avec 15 MeV => 7.5 MeV
+    P_fission = Sum_fission * 200 # MeV/s 
+    P_FP_stab = decay_FP_str * FP_str * 7.5 # MeV/s -> 2PF avec 15 MeV => 7.5 MeV
     P_fast2th = n_fast * decay_n_fast * V * (E_fast - E_th) * 1e-6
 
     P_tot = (P_fission + P_FP_stab + P_fast2th) * eV
@@ -201,7 +274,7 @@ def euler_explicite(f, y0, t0, tf, P_target:int, pid:PID, *args):
 
     b = False
 
-    for k in range(n_steps):
+    for k in tqdm(range(n_steps)):
         func = f(t[k], y[k], u[k], *args)
         P[k] = func[-1]
 
@@ -268,6 +341,10 @@ def reactorModel(fuelCompo, FPCompo, t_final, n_th_init, n_fa_init, mTot):
     :return fuelBurnup: array
             depending on the fuel, returns the burnup
     """
+    if FPCompo.Xe135 + FPCompo.Xe135 > 1.0 :
+        print(f"Fission products fractions are wrong. Producing {FPCompo.Xe135 + FPCompo.Xe135} times what you should")
+    if fuelCompo.Pu239 + fuelCompo.Th232 + fuelCompo.U235 + fuelCompo.U238 > 1.0 :
+        print(f"Fuel composition fractions are wrong.")
     m, N_init = compute_initial_conditions(fuelCompo, mTot)
     # U5, U8, U9, Np9, Pu9, Pu0, n_fast, n_th, FP_str, FP, Xe5 = X
     y0 = [N_init["U5"], N_init["U8"], 0, 0, N_init["Pu9"], 0, n_fa_init, n_th_init, 0, 0, 0]
@@ -349,77 +426,6 @@ def plot_control_and_power(t, u, P):
     # ax1.set_xscale('log')
     plt.show()
 
-class Fuel:
-    def __init__(self):
-        # MOX : PuO2 + UO2 + ThO2
-        self.U235 = 0.03
-        self.U238 = 0.97
-        self.Pu239 = 0
-        self.Th232 = 0
-
-class FP:
-    def __init__(self):
-        self.Xe135 = 0.5
-        self.FP = 0.95
-
-
-class PID:
-    def __init__(self, Kp, Ki, Kd):
-        self.Kp = Kp
-        self.Ki = Ki
-        self.Kd = Kd
-        self.integral = 0
-        self.prev_error = 0
-
-    def update(self, error, dt):
-        self.integral += error * dt
-        derivative = (error - self.prev_error) / dt if dt > 0 else 0
-        output = self.Kp * error + self.Ki * self.integral + self.Kd * derivative
-        self.prev_error = error
-        return output
-
-    def update_v(self, error, dt, u_prev, u_min = -np.inf, u_max = np.inf, rate=np.inf):
-        self.integral += error * dt
-        derivative = (error - self.prev_error) / dt if dt > 0 else 0
-        u_unsat = self.Kp * error + self.Ki * self.integral + self.Kd * derivative
-
-        du = np.clip(u_unsat - u_prev, -rate * dt, rate * dt)
-        u = np.clip(u_prev + du, u_min, u_max)
-
-        self.prev_error = error
-        return u
-
-    def update2(self, error, dt, u_min = -np.inf, u_max = np.inf):
-        derivative = (error - self.prev_error) / dt if dt > 0 else 0
-        u_unsat = self.Kp * error + self.Ki * self.integral + self.Kd * derivative
-        u = np.clip(u_unsat, u_min, u_max)
-        self.integral += (error + (1 / self.Kp) * (u - u_unsat)) * dt  # anti-windup # Back-calculation
-        self.prev_error = error
-        return u
-
-    def update_v2(self, error, dt, u_prev, u_min = -np.inf, u_max = np.inf, rate=np.inf):
-        derivative = (error - self.prev_error) / dt if dt > 0 else 0
-        u_unsat = self.Kp * error + self.Ki * self.integral + self.Kd * derivative
-
-        du = np.clip(u_unsat - u_prev, -rate * dt, rate * dt)
-        u = np.clip(u_prev + du, u_min, u_max)
-
-        self.integral += (error + (1 / self.Kp) * (u - u_unsat)) * dt  # anti-windup # Back-calculation
-        self.prev_error = error
-        return u
-
-    def update_v3(self, error, dt, u_prev, u_min = -np.inf, u_max = np.inf, rate=np.inf):
-        derivative = (error - self.prev_error) / dt if dt > 0 else 0
-        u_unsat = self.Kp * error + self.Ki * self.integral + self.Kd * derivative
-
-        du = np.clip(u_unsat - u_prev, -rate * dt, rate * dt)
-        u = np.clip(u_prev + du, u_min, u_max)
-
-        if(np.exp(error) < 0.01): # freez demarage
-            self.integral += (error + (1 / self.Kp) * (u - u_unsat)) * dt  # anti-windup # Back-calculation
-
-        self.prev_error = error
-        return u
 
 
 if __name__ == "__main__":
