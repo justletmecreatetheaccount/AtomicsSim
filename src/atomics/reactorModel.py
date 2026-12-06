@@ -1,5 +1,6 @@
 import numpy as np
 import matplotlib.pyplot as plt
+from PIL.ImageMath import lambda_eval
 
 import molarMass as mM
 import halfLife as hL
@@ -129,6 +130,10 @@ def function(t, X, u, FP_class):
     phi_th = n_th * v_th
     phi_fast = n_fast * v_fast
 
+    delayed_neutron = True
+    control_rod = True
+    poison = True
+
     new_U5 = -U5 * (S_a_fast_U5 * phi_fast + S_a_th_U5 * phi_th + decay_U5)
     new_U8 = -U8 * (S_a_fast_U8 * phi_fast + S_a_th_U8 * phi_th + decay_U8)
     new_U9 = -U9 * (S_a_fast_U9 * phi_fast + S_a_th_U9 * phi_th + decay_U9) + U8 * (S_c_fast_U8 * phi_fast + S_c_th_U8 * phi_th)
@@ -137,7 +142,7 @@ def function(t, X, u, FP_class):
     new_Pu0 = Pu9 * (S_c_fast_Pu9 * phi_fast + S_c_th_Pu9 * phi_th) - Pu0 * (decay_Pu0 + S_a_fast_Pu0 * phi_fast + S_a_th_Pu0 * phi_th)
 
     Sum_fission = U5 * (S_f_fast_U5 * phi_fast + S_f_th_U5 * phi_th) + U8 * (S_f_fast_U8 * phi_fast + S_f_th_U8 * phi_th) + U9 * (S_f_fast_U9 * phi_fast + S_f_th_U9 * phi_th)
-    Sum_fission += Pu9 * (S_f_fast_Pu9 * phi_fast + S_f_th_Pu9 * phi_th) + Pu0 * (S_f_fast_Pu0 * phi_fast + S_f_th_Pu0 * phi_th) 
+    Sum_fission += Pu9 * (S_f_fast_Pu9 * phi_fast + S_f_th_Pu9 * phi_th) + Pu0 * (S_f_fast_Pu0 * phi_fast + S_f_th_Pu0 * phi_th)
 
     Sum_absorption_fast = U5 * (S_a_fast_U5 * phi_fast) + U8 * (S_a_fast_U8 * phi_fast) + U9 * (S_a_fast_U9 * phi_fast)
     Sum_absorption_fast += Pu9 * (S_a_fast_Pu9 * phi_fast) + Pu0 * (S_a_fast_Pu0 * phi_fast)
@@ -147,15 +152,30 @@ def function(t, X, u, FP_class):
     Sum_absorption_th += Pu9 * (S_a_th_Pu9 * phi_th) + Pu0 * (S_a_th_Pu0 * phi_th)
     Sum_absorption_th += Np9 * (S_a_th_Np9 * phi_th)
 
-    new_FP_str = FP_class.FP * nu * Sum_fission - decay_FP_str * FP_str
-    new_FP = decay_FP_str * FP_str + Xe5 * (decay_Xe5 + S_c_fast_Xe5 * phi_fast + S_c_th_Xe5 * phi_th)
-    new_Xe5 = FP_class.Xe135 * nu * Sum_fission - Xe5 * (decay_Xe5 + S_c_fast_Xe5 * phi_fast + S_c_th_Xe5 * phi_th)
+    new_FP_str = 0
+    new_FP = decay_FP_str * FP_str
+    new_Xe5 = 0
 
-    lambda_fast = u * 32
-    lambda_th = u * 295
+    new_n_fast = (nu * Sum_fission - Sum_absorption_fast) / V - n_fast * decay_n_fast
+    new_n_th = n_fast * decay_n_fast - Sum_absorption_th / V
 
-    new_n_fast = (nu * Sum_fission + decay_FP_str * FP_str - Sum_absorption_fast - Xe5 * S_c_fast_Xe5 * phi_fast) / V - n_fast * decay_n_fast - n_fast * lambda_fast
-    new_n_th = n_fast * decay_n_fast - (Sum_absorption_th + Xe5 * S_c_th_Xe5 * phi_th) / V - n_th * lambda_th
+    if(delayed_neutron):
+        new_FP_str += FP_class.FP * nu * Sum_fission - decay_FP_str * FP_str
+        new_n_fast += decay_FP_str * FP_str / V
+
+    if(control_rod):
+        ratio = 0.1
+        lambda_fast = (ratio + (1.0 - ratio) * u) * S_CTRL_fast_max * v_fast
+        lambda_th = (ratio + (1.0 - ratio) * u) * S_CTRL_th_max * v_th
+
+        new_n_fast -= n_fast * lambda_fast
+        new_n_th -= n_th * lambda_th
+
+    if(poison):
+        new_FP += Xe5 * (decay_Xe5 + S_c_fast_Xe5 * phi_fast + S_c_th_Xe5 * phi_th)
+        new_Xe5 += FP_class.Xe135 * nu * Sum_fission - Xe5 * (decay_Xe5 + S_c_fast_Xe5 * phi_fast + S_c_th_Xe5 * phi_th)
+        new_n_fast -= Xe5 * S_c_fast_Xe5 * phi_fast / V
+        new_n_th -= Xe5 * S_c_th_Xe5 * phi_th / V
 
     P_fission = Sum_fission * 200 # MeV
     P_FP_stab = decay_FP_str * FP_str * 7.5 # MeV -> 2PF avec 15 MeV => 7.5 MeV
@@ -175,7 +195,7 @@ def euler_explicite(f, y0, t0, tf, P_target:int, pid:PID, *args):
 
     t[0] = t0
     y[0] = y0
-    u[0] = 0.0
+    u[0] = 0.1
 
     for k in range(n_steps):
         func = f(t[k], y[k], u[k], *args)
@@ -186,9 +206,8 @@ def euler_explicite(f, y0, t0, tf, P_target:int, pid:PID, *args):
         y[k+1] = y[k] + dt * dydt
 
         # control
-        # e = (P[k] - P_target) / P_target
-        # u[k+1] = pid.update2(e, dt, 0, 1)
-        u[k + 1] = u[k]
+        e = np.log(P[k] / P_target)
+        u[k+1] = pid.update_v2(e, dt, u[k], 0.1, 1, 0.05) # 0.609 0.977 0.000155
 
     P[-1] = f(t[-1], y[-1], u[-1], *args)[-1]
     return t, y, u, P
@@ -245,7 +264,7 @@ def reactorModel(fuelCompo, FPCompo, t_final, n_th_init, n_fa_init, mTot):
     # U5, U8, U9, Np9, Pu9, Pu0, n_fast, n_th, FP_str, FP, Xe5 = X
     y0 = [N_init["U5"], N_init["U8"], 0, 0, N_init["Pu9"], 0, n_fa_init, n_th_init, 0, 0, 0]
     t0, tf = 1e-4, t_final
-    t, y, u, P = euler_explicite(function, y0, t0, tf, 3000, PID(0.0001, 0.392, 0.0), FPCompo)
+    t, y, u, P = euler_explicite(function, y0, t0, tf, 3000, PID(0.609, 0.977, 0.000155), FPCompo)
 
 
     return t, y, u, P
@@ -319,6 +338,7 @@ def plot_control_and_power(t, u, P):
     ax2.set_ylabel("controls", color="C1")
     ax2.set_ylim(0, 1)
 
+    ax1.set_xscale('log')
     plt.show()
 
 class Fuel:
@@ -350,11 +370,46 @@ class PID:
         self.prev_error = error
         return output
 
+    def update_v(self, error, dt, u_prev, u_min = -np.inf, u_max = np.inf, rate=np.inf):
+        self.integral += error * dt
+        derivative = (error - self.prev_error) / dt if dt > 0 else 0
+        u_unsat = self.Kp * error + self.Ki * self.integral + self.Kd * derivative
+
+        du = np.clip(u_unsat - u_prev, -rate * dt, rate * dt)
+        u = np.clip(u_prev + du, u_min, u_max)
+
+        self.prev_error = error
+        return u
+
     def update2(self, error, dt, u_min = -np.inf, u_max = np.inf):
         derivative = (error - self.prev_error) / dt if dt > 0 else 0
         u_unsat = self.Kp * error + self.Ki * self.integral + self.Kd * derivative
         u = np.clip(u_unsat, u_min, u_max)
         self.integral += (error + (1 / self.Kp) * (u - u_unsat)) * dt  # anti-windup # Back-calculation
+        self.prev_error = error
+        return u
+
+    def update_v2(self, error, dt, u_prev, u_min = -np.inf, u_max = np.inf, rate=np.inf):
+        derivative = (error - self.prev_error) / dt if dt > 0 else 0
+        u_unsat = self.Kp * error + self.Ki * self.integral + self.Kd * derivative
+
+        du = np.clip(u_unsat - u_prev, -rate * dt, rate * dt)
+        u = np.clip(u_prev + du, u_min, u_max)
+
+        self.integral += (error + (1 / self.Kp) * (u - u_unsat)) * dt  # anti-windup # Back-calculation
+        self.prev_error = error
+        return u
+
+    def update_v3(self, error, dt, u_prev, u_min = -np.inf, u_max = np.inf, rate=np.inf):
+        derivative = (error - self.prev_error) / dt if dt > 0 else 0
+        u_unsat = self.Kp * error + self.Ki * self.integral + self.Kd * derivative
+
+        du = np.clip(u_unsat - u_prev, -rate * dt, rate * dt)
+        u = np.clip(u_prev + du, u_min, u_max)
+
+        if(np.exp(error) < 0.01): # freez demarage
+            self.integral += (error + (1 / self.Kp) * (u - u_unsat)) * dt  # anti-windup # Back-calculation
+
         self.prev_error = error
         return u
 
@@ -370,5 +425,5 @@ if __name__ == "__main__":
     t, y, u, P = reactorModel(fuelCompo, FPCompo, 200, n_th0, n_fast0, m_fuel)
 
     # plot_factors(t, y)
-    plot_results(t, y)
+    # plot_results(t, y)
     plot_control_and_power(t, u, P)
