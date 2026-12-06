@@ -15,3 +15,6 @@ src/.DS_Store
 
 # editeur
 .idea/
+
+# others
+src/atomics/tunePID.py
