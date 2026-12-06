@@ -1,3 +1,4 @@
+from tqdm import tqdm
 import numpy as np
 import matplotlib.pyplot as plt
 from PIL.ImageMath import lambda_eval
@@ -198,7 +199,7 @@ def euler_explicite(f, y0, t0, tf, P_target:int, pid:PID, *args):
     y[0] = y0
     u[0] = 0.1
 
-    for k in range(n_steps):
+    for k in tqdm(range(n_steps)):
         func = f(t[k], y[k], u[k], *args)
         P[k] = func[-1]
 
