@@ -23,6 +23,43 @@ V = 10 # m3
 S_CTRL_fast_max = 20 # 1/m
 S_CTRL_th_max = 20 # 1/m
 
+# Thorium chain : Th232 -> (n,g) -> Th233 -> (b-) -> Pa233 -> (b-) -> U233
+S_c_fast_Th2 = cS.crossSection("Th232", "Capture", E_fast)[0] * barn
+S_c_th_Th2 = cS.crossSection("Th232", "Capture", E_th)[0] * barn
+S_f_fast_Th2 = cS.crossSection("Th232", "Fission", E_fast)[0] * barn
+S_f_th_Th2 = cS.crossSection("Th232", "Fission", E_th)[0] * barn
+hl_Th2 = hL.halfLife("Th232", "Alpha")
+decay_Th2 = np.log(2) / hl_Th2
+S_a_fast_Th2 = S_c_fast_Th2 + S_f_fast_Th2
+S_a_th_Th2 = S_c_th_Th2 + S_f_th_Th2
+
+S_c_fast_Th3 = cS.crossSection("Th233", "Capture", E_fast)[0] * barn
+S_c_th_Th3 = cS.crossSection("Th233", "Capture", E_th)[0] * barn
+S_f_fast_Th3 = cS.crossSection("Th233", "Fission", E_fast)[0] * barn
+S_f_th_Th3 = cS.crossSection("Th233", "Fission", E_th)[0] * barn
+hl_Th3 = hL.halfLife("Th233", "BetaMinus")
+decay_Th3 = np.log(2) / hl_Th3
+S_a_fast_Th3 = S_c_fast_Th3 + S_f_fast_Th3
+S_a_th_Th3 = S_c_th_Th3 + S_f_th_Th3
+
+S_c_fast_Pa3 = cS.crossSection("Pa233", "Capture", E_fast)[0] * barn
+S_c_th_Pa3 = cS.crossSection("Pa233", "Capture", E_th)[0] * barn
+S_f_fast_Pa3 = cS.crossSection("Pa233", "Fission", E_fast)[0] * barn
+S_f_th_Pa3 = 0 #cS.crossSection("Pa233", "Fission", E_th)[0] * barn | This essentially does not happen (out of range of dataset)
+hl_Pa3 = hL.halfLife("Pa233", "BetaMinus")
+decay_Pa3 = np.log(2) / hl_Pa3
+S_a_fast_Pa3 = S_c_fast_Pa3 + S_f_fast_Pa3
+S_a_th_Pa3 = S_c_th_Pa3 + S_f_th_Pa3
+
+S_c_fast_U3 = cS.crossSection("U233", "Capture", E_fast)[0] * barn
+S_c_th_U3 = cS.crossSection("U233", "Capture", E_th)[0] * barn
+S_f_fast_U3 = cS.crossSection("U233", "Fission", E_fast)[0] * barn
+S_f_th_U3 = cS.crossSection("U233", "Fission", E_th)[0] * barn
+hl_U3 = hL.halfLife("U233", "Alpha")
+decay_U3 = np.log(2) / hl_U3
+S_a_fast_U3 = S_c_fast_U3 + S_f_fast_U3
+S_a_th_U3 = S_c_th_U3 + S_f_th_U3
+
 S_c_fast_U5 = cS.crossSection("U235", "Capture", E_fast)[0] * barn
 S_c_th_U5 = cS.crossSection("U235", "Capture", E_th)[0] * barn
 S_f_fast_U5 = cS.crossSection("U235", "Fission", E_fast)[0] * barn
@@ -176,8 +213,12 @@ def print_data(fuelCompo):
         "Np239": (S_c_fast_Np9, S_c_th_Np9, S_f_fast_Np9, S_f_th_Np9, S_a_fast_Np9, S_a_th_Np9, decay_Np9, hl_Np9),
         "Pu239": (S_c_fast_Pu9, S_c_th_Pu9, S_f_fast_Pu9, S_f_th_Pu9, S_a_fast_Pu9, S_a_th_Pu9, decay_Pu9, hl_Pu9),
         "Pu240": (S_c_fast_Pu0, S_c_th_Pu0, S_f_fast_Pu0, S_f_th_Pu0, S_a_fast_Pu0, S_a_th_Pu0, decay_Pu0, hl_Pu0),
+        # thorium chain
+        "Th232": (S_c_fast_Th2, S_c_th_Th2, S_f_fast_Th2, S_f_th_Th2, S_a_fast_Th2, S_a_th_Th2, decay_Th2, hl_Th2), # ignore decay -> no Ra8
+        "Th233": (S_c_fast_Th3, S_c_th_Th3, S_f_fast_Th3, S_f_th_Th3, S_a_fast_Th3, S_a_th_Th3, decay_Th3, hl_Th3), 
+        "Pa233": (S_c_fast_Pa3, S_c_th_Pa3, S_f_fast_Pa3, S_f_th_Pa3, S_a_fast_Pa3, S_a_th_Pa3, decay_Pa3, hl_Pa3),
+        "U233":  (S_c_fast_U3,  S_c_th_U3,  S_f_fast_U3,  S_f_th_U3,  S_a_fast_U3,  S_a_th_U3,  decay_U3, hl_U3), # ignore decay -> no Th9
     }
-
     header = f"{'Noyau':<7}{'Σc fast':>12}{'Σc th':>12}{'Σf fast':>12}{'Σf th':>12}{'Σa fast':>12}{'Σa th':>12}{'decay':>12}{'hl (s)':>12}"
     print("\n=== Sections efficaces ===")
     print(header)
@@ -198,7 +239,7 @@ def print_data(fuelCompo):
 
 
 def function(t, X, u, FP_class):
-    U5, U8, U9, Np9, Pu9, Pu0, n_fast, n_th, FP_str, FP, Xe5 = X
+    Th2, Th3, Pa3, U3, U5, U8, U9, Np9, Pu9, Pu0, n_fast, n_th, FP_str, FP, Xe5 = X
     phi_th = n_th * v_th
     phi_fast = n_fast * v_fast
 
@@ -213,17 +254,28 @@ def function(t, X, u, FP_class):
     new_Pu9 = Np9 * decay_Np9 - Pu9 * (S_a_fast_Pu9 * phi_fast + S_a_th_Pu9 * phi_th + decay_Pu9)
     new_Pu0 = Pu9 * (S_c_fast_Pu9 * phi_fast + S_c_th_Pu9 * phi_th) - Pu0 * (decay_Pu0 + S_a_fast_Pu0 * phi_fast + S_a_th_Pu0 * phi_th)
 
-    Sum_fission = U5 * (S_f_fast_U5 * phi_fast + S_f_th_U5 * phi_th) + U8 * (S_f_fast_U8 * phi_fast + S_f_th_U8 * phi_th) + U9 * (S_f_fast_U9 * phi_fast + S_f_th_U9 * phi_th)
+    # Thorium chain
+    new_Th2 = -Th2 * (S_a_fast_Th2 * phi_fast + S_a_th_Th2 * phi_th) # ignored decay check absorption
+    new_Th3 = -Th3 * (S_a_fast_Th3 * phi_fast + S_a_th_Th3 * phi_th + decay_Th3) + Th2 * (S_c_fast_Th2 * phi_fast + S_c_th_Th2 * phi_th) 
+    new_Pa3 = -Pa3 * (S_a_fast_Pa3 * phi_fast + S_a_th_Pa3 * phi_th + decay_Pa3) + Th3 * decay_Th3
+    new_U3 = -U3 * (S_a_fast_U3 * phi_fast + S_a_th_U3 * phi_th) + Pa3 * decay_Pa3 # ignored decay
+
+    Sum_fission = U5 * (S_f_fast_U5 * phi_fast + S_f_th_U5 * phi_th) + U8 * (S_f_fast_U8 * phi_fast + S_f_th_U8 * phi_th) + U9 * (S_f_fast_U9 * phi_fast + S_f_th_U9 * phi_th) + U3 * (S_f_fast_U3 * phi_fast + S_f_th_U3 * phi_th)
     Sum_fission += Pu9 * (S_f_fast_Pu9 * phi_fast + S_f_th_Pu9 * phi_th) + Pu0 * (S_f_fast_Pu0 * phi_fast + S_f_th_Pu0 * phi_th)
     Sum_fission += Np9 * (S_f_fast_Np9 * phi_fast + S_f_th_Np9 * phi_th)
+    Sum_fission += Th3 * (S_f_fast_Th3 * phi_fast + S_f_th_Th3 * phi_th) # ignoring the rest
 
-    Sum_absorption_fast = U5 * (S_a_fast_U5 * phi_fast) + U8 * (S_a_fast_U8 * phi_fast) + U9 * (S_a_fast_U9 * phi_fast)
+    Sum_absorption_fast = U5 * (S_a_fast_U5 * phi_fast) + U8 * (S_a_fast_U8 * phi_fast) + U9 * (S_a_fast_U9 * phi_fast) + U3 * (S_a_fast_U3 * phi_fast)
     Sum_absorption_fast += Pu9 * (S_a_fast_Pu9 * phi_fast) + Pu0 * (S_a_fast_Pu0 * phi_fast)
     Sum_absorption_fast += Np9 * (S_a_fast_Np9 * phi_fast)
+    Sum_absorption_fast += Th2 * (S_a_fast_Th2 * phi_fast) + Th3 * (S_a_fast_Th3 * phi_fast)
+    Sum_absorption_fast += Pa3 * (S_a_fast_Pa3 * phi_fast)
 
-    Sum_absorption_th = U5 * (S_a_th_U5 * phi_th) + U8 * (S_a_th_U8 * phi_th) + U9 * (S_a_th_U9 * phi_th)
+    Sum_absorption_th = U5 * (S_a_th_U5 * phi_th) + U8 * (S_a_th_U8 * phi_th) + U9 * (S_a_th_U9 * phi_th) + U3 * (S_a_th_U3 * phi_th)
     Sum_absorption_th += Pu9 * (S_a_th_Pu9 * phi_th) + Pu0 * (S_a_th_Pu0 * phi_th)
     Sum_absorption_th += Np9 * (S_a_th_Np9 * phi_th)
+    Sum_absorption_th += Th2 * (S_a_th_Th2 * phi_th) + Th3 * (S_a_th_Th3 * phi_th)
+    Sum_absorption_th += Pa3 * (S_a_th_Pa3 * phi_th)
 
     new_FP_str = 0
     new_FP = decay_FP_str * FP_str
@@ -255,7 +307,7 @@ def function(t, X, u, FP_class):
 
     P_tot = (P_fission + P_FP_stab + P_fast2th) * eV
 
-    return new_U5, new_U8, new_U9, new_Np9, new_Pu9, new_Pu0, new_n_fast, new_n_th, new_FP_str, new_FP, new_Xe5, P_tot
+    return new_Th2, new_Th3, new_Pa3, new_U3, new_U5, new_U8, new_U9, new_Np9, new_Pu9, new_Pu0, new_n_fast, new_n_th, new_FP_str, new_FP, new_Xe5, P_tot
 
 
 def euler_explicite(f, y0, t0, tf, P_target:int, pid:PID, *args):
@@ -341,7 +393,7 @@ def reactorModel(fuelCompo, FPCompo, t_final, n_th_init, n_fa_init, mTot):
         print(f"Fuel composition fractions are wrong.")
     m, N_init = compute_initial_conditions(fuelCompo, mTot)
     # U5, U8, U9, Np9, Pu9, Pu0, n_fast, n_th, FP_str, FP, Xe5 = X
-    y0 = [N_init["U5"], N_init["U8"], 0, 0, N_init["Pu9"], 0, n_fa_init, n_th_init, 0, 0, 0]
+    y0 = [N_init["Th2"], 0, 0, 0, N_init["U5"], N_init["U8"], 0, 0, N_init["Pu9"], 0, n_fa_init, n_th_init, 0, 0, 0]
     t0, tf = 1e-4, t_final
     t, y, u, P = euler_explicite(function, y0, t0, tf, 3000, PID(0.0001179, 0.00253, 0.0), FPCompo)
 
