@@ -1,6 +1,7 @@
 from tqdm import tqdm
 import numpy as np
 import matplotlib.pyplot as plt
+import pandas as pd
 
 import molarMass as mM
 import halfLife as hL
@@ -145,33 +146,7 @@ class PID:
         self.integral = 0
         self.prev_error = 0
 
-    def update(self, error, dt):
-        self.integral += error * dt
-        derivative = (error - self.prev_error) / dt if dt > 0 else 0
-        output = self.Kp * error + self.Ki * self.integral + self.Kd * derivative
-        self.prev_error = error
-        return output
-
-    def update_v(self, error, dt, u_prev, u_min = -np.inf, u_max = np.inf, rate=np.inf):
-        self.integral += error * dt
-        derivative = (error - self.prev_error) / dt if dt > 0 else 0
-        u_unsat = self.Kp * error + self.Ki * self.integral + self.Kd * derivative
-
-        du = np.clip(u_unsat - u_prev, -rate * dt, rate * dt)
-        u = np.clip(u_prev + du, u_min, u_max)
-
-        self.prev_error = error
-        return u
-
-    def update2(self, error, dt, u_min = -np.inf, u_max = np.inf):
-        derivative = (error - self.prev_error) / dt if dt > 0 else 0
-        u_unsat = self.Kp * error + self.Ki * self.integral + self.Kd * derivative
-        u = np.clip(u_unsat, u_min, u_max)
-        self.integral += (error + (1 / self.Kp) * (u - u_unsat)) * dt  # anti-windup # Back-calculation
-        self.prev_error = error
-        return u
-
-    def update_v2(self, error, dt, u_prev, u_min = -np.inf, u_max = np.inf, rate=np.inf):
+    def update(self, error, dt, u_prev, u_min = -np.inf, u_max = np.inf, rate=np.inf):
         derivative = (error - self.prev_error) / dt if dt > 0 else 0
         u_unsat = self.Kp * error + self.Ki * self.integral + self.Kd * derivative
 
@@ -179,19 +154,6 @@ class PID:
         u = np.clip(u_prev + du, u_min, u_max)
 
         self.integral += (error + (1 / self.Kp) * (u - u_unsat)) * dt  # anti-windup # Back-calculation
-        self.prev_error = error
-        return u
-
-    def update_v3(self, error, dt, u_prev, u_min = -np.inf, u_max = np.inf, rate=np.inf):
-        derivative = (error - self.prev_error) / dt if dt > 0 else 0
-        u_unsat = self.Kp * error + self.Ki * self.integral + self.Kd * derivative
-
-        du = np.clip(u_unsat - u_prev, -rate * dt, rate * dt)
-        u = np.clip(u_prev + du, u_min, u_max)
-
-        if(np.exp(error) < 0.01): # freez demarage
-            self.integral += (error + (1 / self.Kp) * (u - u_unsat)) * dt  # anti-windup # Back-calculation
-
         self.prev_error = error
         return u
 
@@ -207,19 +169,19 @@ def print_data(fuelCompo):
 
     # Noyaux fissiles / fertiles : capture, fission, absorption
     nuclides = {
-        "U235":  (S_c_fast_U5,  S_c_th_U5,  S_f_fast_U5,  S_f_th_U5,  S_a_fast_U5,  S_a_th_U5,  decay_U5, hl_U5),
-        "U238":  (S_c_fast_U8,  S_c_th_U8,  S_f_fast_U8,  S_f_th_U8,  S_a_fast_U8,  S_a_th_U8,  decay_U8, hl_U8),
-        "U239":  (S_c_fast_U9,  S_c_th_U9,  S_f_fast_U9,  S_f_th_U9,  S_a_fast_U9,  S_a_th_U9,  decay_U9, hl_U9),
-        "Np239": (S_c_fast_Np9, S_c_th_Np9, S_f_fast_Np9, S_f_th_Np9, S_a_fast_Np9, S_a_th_Np9, decay_Np9, hl_Np9),
-        "Pu239": (S_c_fast_Pu9, S_c_th_Pu9, S_f_fast_Pu9, S_f_th_Pu9, S_a_fast_Pu9, S_a_th_Pu9, decay_Pu9, hl_Pu9),
-        "Pu240": (S_c_fast_Pu0, S_c_th_Pu0, S_f_fast_Pu0, S_f_th_Pu0, S_a_fast_Pu0, S_a_th_Pu0, decay_Pu0, hl_Pu0),
+        "U235":  (S_c_fast_U5,  S_c_th_U5,  S_f_fast_U5,  S_f_th_U5,  S_a_fast_U5,  S_a_th_U5,  decay_U5, hl_U5, S_c_fast_U5/S_f_fast_U5, S_c_th_U5/S_f_th_U5),
+        "U238":  (S_c_fast_U8,  S_c_th_U8,  S_f_fast_U8,  S_f_th_U8,  S_a_fast_U8,  S_a_th_U8,  decay_U8, hl_U8, S_c_fast_U8/S_f_fast_U8, S_c_th_U8/S_f_th_U8),
+        "U239":  (S_c_fast_U9,  S_c_th_U9,  S_f_fast_U9,  S_f_th_U9,  S_a_fast_U9,  S_a_th_U9,  decay_U9, hl_U9, S_c_fast_U9/S_f_fast_U9, S_c_th_U9/S_f_th_U9),
+        "Np239": (S_c_fast_Np9, S_c_th_Np9, S_f_fast_Np9, S_f_th_Np9, S_a_fast_Np9, S_a_th_Np9, decay_Np9, hl_Np9, S_c_fast_Np9/S_f_fast_Np9, S_c_th_Np9/S_f_th_Np9),
+        "Pu239": (S_c_fast_Pu9, S_c_th_Pu9, S_f_fast_Pu9, S_f_th_Pu9, S_a_fast_Pu9, S_a_th_Pu9, decay_Pu9, hl_Pu9, S_c_fast_Pu9/S_f_fast_Pu9, S_c_th_Pu9/S_f_th_Pu9),
+        "Pu240": (S_c_fast_Pu0, S_c_th_Pu0, S_f_fast_Pu0, S_f_th_Pu0, S_a_fast_Pu0, S_a_th_Pu0, decay_Pu0, hl_Pu0, S_c_fast_Pu0/S_f_fast_Pu0, S_c_th_Pu0/S_f_th_Pu0),
         # thorium chain
-        "Th232": (S_c_fast_Th2, S_c_th_Th2, S_f_fast_Th2, S_f_th_Th2, S_a_fast_Th2, S_a_th_Th2, decay_Th2, hl_Th2), # ignore decay -> no Ra8
-        "Th233": (S_c_fast_Th3, S_c_th_Th3, S_f_fast_Th3, S_f_th_Th3, S_a_fast_Th3, S_a_th_Th3, decay_Th3, hl_Th3), 
-        "Pa233": (S_c_fast_Pa3, S_c_th_Pa3, S_f_fast_Pa3, S_f_th_Pa3, S_a_fast_Pa3, S_a_th_Pa3, decay_Pa3, hl_Pa3),
-        "U233":  (S_c_fast_U3,  S_c_th_U3,  S_f_fast_U3,  S_f_th_U3,  S_a_fast_U3,  S_a_th_U3,  decay_U3, hl_U3), # ignore decay -> no Th9
+        "Th232": (S_c_fast_Th2, S_c_th_Th2, S_f_fast_Th2, S_f_th_Th2, S_a_fast_Th2, S_a_th_Th2, decay_Th2, hl_Th2, S_c_fast_Th2/S_f_fast_Th2, S_c_th_Th2/S_f_th_Th2), # ignore decay -> no Ra8
+        "Th233": (S_c_fast_Th3, S_c_th_Th3, S_f_fast_Th3, S_f_th_Th3, S_a_fast_Th3, S_a_th_Th3, decay_Th3, hl_Th3, S_c_fast_Th3/S_f_fast_Th3, S_c_th_Th3/S_f_th_Th3), 
+        "Pa233": (S_c_fast_Pa3, S_c_th_Pa3, S_f_fast_Pa3, S_f_th_Pa3, S_a_fast_Pa3, S_a_th_Pa3, decay_Pa3, hl_Pa3, S_c_fast_Pa3/S_f_fast_Pa3, S_c_th_Pa3/S_f_th_Pa3),
+        "U233":  (S_c_fast_U3,  S_c_th_U3,  S_f_fast_U3,  S_f_th_U3,  S_a_fast_U3,  S_a_th_U3,  decay_U3, hl_U3, S_c_fast_U3/S_f_fast_U3, S_c_th_U3/S_f_th_U3), # ignore decay -> no Th9
     }
-    header = f"{'Noyau':<7}{'Σc fast':>12}{'Σc th':>12}{'Σf fast':>12}{'Σf th':>12}{'Σa fast':>12}{'Σa th':>12}{'decay':>12}{'hl (s)':>12}"
+    header = rf"{'Noyau':<7}{'Σc fast':>12}{'Σc th':>12}{'Σf fast':>12}{'Σf th':>12}{'Σa fast':>12}{'Σa th':>12}{'decay':>12}{'hl (s)':>12}{"Σc/Σf fast":>12}{"Σc/Σf th":>12}"
     print("\n=== Sections efficaces ===")
     print(header)
     print("-" * len(header))
@@ -227,7 +189,7 @@ def print_data(fuelCompo):
         print(f"{name:<7}" + "".join(f"{v:>12.3e}" for v in vals))
 
     print(f"{'Xe135':<7}{S_c_fast_Xe5:>12.3e}{S_c_th_Xe5:>12.3e}"
-          f"{'-':>12}{'-':>12}{S_c_fast_Xe5:>12.3e}{S_c_th_Xe5:>12.3e}{decay_Xe5:>12.3e}{hl_Xe5:>12.3e}")
+          f"{'-':>12}{'-':>12}{S_c_fast_Xe5:>12.3e}{S_c_th_Xe5:>12.3e}{decay_Xe5:>12.3e}{hl_Xe5:>12.3e}{'-':>12}{'-':>12}")
 
     print("\n=== Composition du combustible ===")
     m, N = compute_initial_conditions(fuelCompo, m_fuel)
@@ -297,7 +259,7 @@ def function(t, X, u, FP_class):
 
     if(poison):
         new_FP += Xe5 * (decay_Xe5 + S_c_fast_Xe5 * phi_fast + S_c_th_Xe5 * phi_th)
-        new_Xe5 += FP_class.Xe135 * nu * Sum_fission - Xe5 * (decay_Xe5 + S_c_fast_Xe5 * phi_fast + S_c_th_Xe5 * phi_th)
+        new_Xe5 += 2*FP_class.Xe135 * nu * Sum_fission - Xe5 * (decay_Xe5 + S_c_fast_Xe5 * phi_fast + S_c_th_Xe5 * phi_th)
         new_n_fast -= Xe5 * S_c_fast_Xe5 * phi_fast / V
         new_n_th -= Xe5 * S_c_th_Xe5 * phi_th / V
 
@@ -308,6 +270,80 @@ def function(t, X, u, FP_class):
     P_tot = (P_fission + P_FP_stab + P_fast2th) * eV
 
     return new_Th2, new_Th3, new_Pa3, new_U3, new_U5, new_U8, new_U9, new_Np9, new_Pu9, new_Pu0, new_n_fast, new_n_th, new_FP_str, new_FP, new_Xe5, P_tot
+
+def function_simpl(t, X, u, FP_class):
+    Th2, Th3, Pa3, U3, U5, U8, U9, Np9, Pu9, Pu0, n_fast, n_th, FP_str, FP, Xe5 = X
+    phi_th = n_th * v_th
+    phi_fast = n_fast * v_fast
+
+    delayed_neutron = True
+    control_rod = True
+    poison = True
+
+    new_U5 = -U5 * (S_a_fast_U5 * phi_fast + S_a_th_U5 * phi_th)
+    new_U8 = -U8 * (S_a_fast_U8 * phi_fast + S_a_th_U8 * phi_th)
+    new_U9 = -U9 * (S_a_fast_U9 * phi_fast + S_a_th_U9 * phi_th + decay_U9) + U8 * (S_c_fast_U8 * phi_fast + S_c_th_U8 * phi_th)
+    new_Np9 = U9 * decay_U9 - Np9 * (S_a_fast_Np9 * phi_fast + S_a_th_Np9 * phi_th + decay_Np9)
+    new_Pu9 = Np9 * decay_Np9 - Pu9 * (S_a_fast_Pu9 * phi_fast + S_a_th_Pu9 * phi_th)
+    new_Pu0 = Pu9 * (S_c_fast_Pu9 * phi_fast + S_c_th_Pu9 * phi_th) - Pu0 * (S_a_fast_Pu0 * phi_fast + S_a_th_Pu0 * phi_th)
+
+    # Thorium chain
+    new_Th2 = -Th2 * (S_a_fast_Th2 * phi_fast + S_a_th_Th2 * phi_th)
+    new_Th3 = -Th3 * (S_a_fast_Th3 * phi_fast + S_a_th_Th3 * phi_th + decay_Th3) + Th2 * (S_c_fast_Th2 * phi_fast + S_c_th_Th2 * phi_th) 
+    new_Pa3 = -Pa3 * (S_a_fast_Pa3 * phi_fast + S_a_th_Pa3 * phi_th + decay_Pa3) + Th3 * decay_Th3
+    new_U3 = -U3 * (S_a_fast_U3 * phi_fast + S_a_th_U3 * phi_th) + Pa3 * decay_Pa3
+
+    Sum_fission = U5 * (S_f_fast_U5 * phi_fast + S_f_th_U5 * phi_th) + U8 * (S_f_fast_U8 * phi_fast + S_f_th_U8 * phi_th) + U9 * (S_f_fast_U9 * phi_fast + S_f_th_U9 * phi_th) + U3 * (S_f_fast_U3 * phi_fast + S_f_th_U3 * phi_th)
+    Sum_fission += Pu9 * (S_f_fast_Pu9 * phi_fast + S_f_th_Pu9 * phi_th) + Pu0 * (S_f_fast_Pu0 * phi_fast + S_f_th_Pu0 * phi_th)
+    Sum_fission += Np9 * (S_f_fast_Np9 * phi_fast + S_f_th_Np9 * phi_th)
+    Sum_fission += Th3 * (S_f_fast_Th3 * phi_fast + S_f_th_Th3 * phi_th) # ignoring the rest
+
+    Sum_absorption_fast = U5 * (S_a_fast_U5 * phi_fast) + U8 * (S_a_fast_U8 * phi_fast) + U9 * (S_a_fast_U9 * phi_fast) + U3 * (S_a_fast_U3 * phi_fast)
+    Sum_absorption_fast += Pu9 * (S_a_fast_Pu9 * phi_fast) + Pu0 * (S_a_fast_Pu0 * phi_fast)
+    Sum_absorption_fast += Np9 * (S_a_fast_Np9 * phi_fast)
+    Sum_absorption_fast += Th2 * (S_a_fast_Th2 * phi_fast) + Th3 * (S_a_fast_Th3 * phi_fast)
+    Sum_absorption_fast += Pa3 * (S_a_fast_Pa3 * phi_fast)
+
+    Sum_absorption_th = U5 * (S_a_th_U5 * phi_th) + U8 * (S_a_th_U8 * phi_th) + U9 * (S_a_th_U9 * phi_th) + U3 * (S_a_th_U3 * phi_th)
+    Sum_absorption_th += Pu9 * (S_a_th_Pu9 * phi_th) + Pu0 * (S_a_th_Pu0 * phi_th)
+    Sum_absorption_th += Np9 * (S_a_th_Np9 * phi_th)
+    Sum_absorption_th += Th2 * (S_a_th_Th2 * phi_th) + Th3 * (S_a_th_Th3 * phi_th)
+    Sum_absorption_th += Pa3 * (S_a_th_Pa3 * phi_th)
+
+    new_FP_str = 0
+    new_FP = decay_FP_str * FP_str
+    new_Xe5 = 0
+
+    new_n_fast = (nu * Sum_fission - Sum_absorption_fast) / V - n_fast * decay_n_fast
+    new_n_th = n_fast * decay_n_fast - Sum_absorption_th / V
+
+    if(delayed_neutron):
+        new_FP_str += FP_class.FP * nu * Sum_fission - decay_FP_str * FP_str
+        new_n_fast += decay_FP_str * FP_str / V
+
+    if(control_rod):
+        lambda_fast = u * S_CTRL_fast_max * v_fast
+        lambda_th = u * S_CTRL_th_max * v_th * 1e-4
+
+        new_n_fast -= n_fast * lambda_fast
+        new_n_th -= n_th * lambda_th
+
+    if(poison):
+        new_FP += Xe5 * (decay_Xe5 + S_c_fast_Xe5 * phi_fast + S_c_th_Xe5 * phi_th)
+        new_Xe5 += 2*FP_class.Xe135 * nu * Sum_fission - Xe5 * (decay_Xe5 + S_c_fast_Xe5 * phi_fast + S_c_th_Xe5 * phi_th)
+        new_n_fast -= Xe5 * S_c_fast_Xe5 * phi_fast / V
+        new_n_th -= Xe5 * S_c_th_Xe5 * phi_th / V
+
+    P_fission = Sum_fission * 200 # MeV/s 
+    P_FP_stab = decay_FP_str * FP_str * 7.5 # MeV/s -> 2PF avec 15 MeV => 7.5 MeV
+    P_fast2th = n_fast * decay_n_fast * V * (E_fast - E_th) * 1e-6
+
+    P_tot = (P_fission + P_FP_stab + P_fast2th) * eV
+
+    return new_Th2, new_Th3, new_Pa3, new_U3, new_U5, new_U8, new_U9, new_Np9, new_Pu9, new_Pu0, new_n_fast, new_n_th, new_FP_str, new_FP, new_Xe5, P_tot
+
+
+
 
 
 def euler_explicite(f, y0, t0, tf, P_target:int, pid:PID, *args):
@@ -334,7 +370,7 @@ def euler_explicite(f, y0, t0, tf, P_target:int, pid:PID, *args):
         # control
         # e = np.log(P[k] / P_target) # u0 = umin = 0.0 PID(0.0001179, 0.00253, 0.0)
         e = (P[k] - P_target) / P_target # idem... comme la difference est trop faible, on peut la lineariser ! (car u_stable = 9e-6)
-        u[k + 1] = pid.update_v2(e, dt, u[k], 0.0, 1.0, 0.05)
+        u[k + 1] = pid.update(e, dt, u[k], 0.0, 1.0, 0.05)
 
     P[-1] = f(t[-1], y[-1], u[-1], *args)[-1]
     return t, y, u, P
@@ -472,6 +508,12 @@ def plot_control_and_power(t, u, P):
     # ax1.set_xscale('log')
     plt.show()
 
+def save_data(t, y):
+    header = ["t", "Th2", "Th3", "Pa3", "U3", "U5", "U8", "U9", "Np9", "Pu9", "Pu0", "n_fast", "n_th", "FP_str", "FP", "Xe5"]
+    df = pd.DataFrame(y, columns=header[1:])
+    df.insert(0, header[0], t)
+    df.to_csv("Results.csv")
+    return df
 
 
 if __name__ == "__main__":
@@ -483,7 +525,8 @@ if __name__ == "__main__":
     print_data(fuelCompo)
     # print(f"burnup: {reactorModel(fuelCompo, FPCompo, 200, n_th0, n_fast0, m_fuel)}")
     t, y, u, P = reactorModel(fuelCompo, FPCompo, 200, n_th0, n_fast0, m_fuel)
+    save_data(t, y)
 
     # plot_factors(t, y)
-    # plot_results(t, y)
+    plot_results(t, y)
     plot_control_and_power(t, u, P)
