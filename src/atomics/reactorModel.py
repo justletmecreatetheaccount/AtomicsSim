@@ -579,6 +579,52 @@ def plot_absorption_shares(t, y):
     for k in order:
         print(f"  {k:<6} {rates[k][-1] / total[-1]:.3e}")
 
+
+def plot_halflives():
+    """Horizontal bar chart of all half-lives, log scale, simulation window highlighted."""
+    hl = {
+        "FP (model)":  1.0,                                       # assignment value, not from db
+        "Th233": hL.halfLife("Th233", "BetaMinus"),
+        "U239":  hL.halfLife("U239",  "BetaMinus"),
+        "Xe135": hL.halfLife("Xe135", "BetaMinus"),
+        "Np239": hL.halfLife("Np239", "BetaMinus"),
+        "U237":  hL.halfLife("U237",  "BetaMinus"),
+        "Pa233": hL.halfLife("Pa233", "BetaMinus"),
+        "Pu240": hL.halfLife("Pu240", "Alpha"),
+        "Pu239": hL.halfLife("Pu239", "Alpha"),
+        "U236":  hL.halfLife("U236",  "Alpha"),
+        "U235":  hL.halfLife("U235",  "Alpha"),
+        "U238":  hL.halfLife("U238",  "Alpha"),
+        "U233":  hL.halfLife("U233",  "Alpha"),
+        "Th232": hL.halfLife("Th232", "Alpha"),
+    }
+    t_sim = 200  # s
+
+    items = sorted(hl.items(), key=lambda kv: kv[1])   # shortest at the bottom
+    names = [k for k, _ in items]
+    vals  = [v for _, v in items]
+
+    def color(v):
+        if v <= t_sim:      return "C0"   # quasi-instantaneous, always equilibrated
+        if v <= 1e7:        return "C1"   # evolves on/near the simulation window
+        return "C3"                          # frozen for all practical purposes
+    colors = [color(v) for v in vals]
+
+    fig, ax = plt.subplots(figsize=(9, 6))
+    ax.barh(names, vals, color=colors)
+    ax.set_xscale("log")
+    ax.axvspan(0.3, t_sim, color="black", alpha=0.15, label="simulation window (200 s)")
+
+    for name, v in zip(names, vals):  # value labels
+        label = f"{v / 3.156e7:.2g} yr" if v > 3e7 else f"{v:.2g} s"
+        ax.text(v * 1.3, name, " " + label, va="center", fontsize=8)
+
+    ax.set_xlabel("half-life [s], log scale")
+    ax.set_xlim(0.3, 3e18)
+    ax.legend(loc="lower right")
+    plt.tight_layout()
+    plt.show()
+
 def save_data(t, y):
     header = ["t", "Th2", "Th3", "Pa3", "U3", "U5", "U6", "U7", "U8", "U9", "Np9", "Pu9", "Pu0", "n_fast", "n_th", "FP_str", "FP", "Xe5"]
     df = pd.DataFrame(y, columns=header[1:])
@@ -594,6 +640,7 @@ if __name__ == "__main__":
     n_fast0 = 1e10 / V
 
     print_data(fuelCompo)
+    plot_halflives()
     # print(f"burnup: {reactorModel(fuelCompo, FPCompo, 200, n_th0, n_fast0, m_fuel)}")
     t, y, u, P = reactorModel(fuelCompo, FPCompo, 200, n_th0, n_fast0, m_fuel)
     # save_data(t, y)

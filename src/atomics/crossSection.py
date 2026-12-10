@@ -1,4 +1,5 @@
 import numpy as np
+import matplotlib.pyplot as plt
 import json
 
 def load_endf_section(file_name):
@@ -73,3 +74,44 @@ def crossSection(X, Transfo, E_neutron):
 
 # Try the function:
 # cs = crossSection(X='U235', Transfo='Fission', E_neutron=np.logspace(-5,6,10000).tolist())
+def plot_fission_thresholds():
+    """Fission cross sections vs energy: U235 (fissile), U238/Th232 (threshold
+    fissioners), Pa233 (no data at thermal, sigma_f := 0 there)."""
+    E_th, E_fast = 0.025, 1e6
+    fig, ax = plt.subplots(figsize=(8, 5))
+
+    for nuclide in ["U235", "U238", "Th232", "Pa233"]:
+
+        E, Sig, ds = load_endf_section(f"data/{nuclide.upper()}_Fission.json")
+        Sig = np.where(Sig > 0, Sig, np.nan)  # channel closed: break the line, don't bridge
+
+        if E[0] > E_th:
+            # No data at the thermal group: the reaction does not exist there.
+            # Show the curve only from its first real point and say so.
+            ax.plot(E, Sig, "C3",
+                    label=f"{nuclide}  [no data below {E[0]:.0f} eV]")
+            ax.plot(E[0], Sig[0], "o", color="C3", ms=5)
+            ax.annotate(r"$\sigma_f := 0$ at $E_{th}$",
+                        xy=(E[0], Sig[0]),
+                        xytext=(2e-2, 3e-3),
+                        arrowprops=dict(arrowstyle="->", color="C3"),
+                        fontsize=9, color="C3")
+        else:
+            ax.plot(E, Sig,
+                    label=f"{nuclide}  [{E[0]:.1e} - {E[-1]:.1e} eV]")
+
+    ax.axvline(E_th,  color="black", ls="--", lw=1)
+    ax.axvline(E_fast, color="black", ls="--", lw=1)
+    ax.text(E_th,  1e7, " $E_{th}$",   ha="left", va="top")
+    ax.text(E_fast, 1e7, " $E_{fast}$", ha="left", va="top")
+
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_xlim(1e-3, 2e7)
+    ax.set_xlabel("energy [eV]")
+    ax.set_ylabel(r"$\sigma_f$ [b]")
+    ax.legend(loc="lower right")
+    plt.tight_layout()
+    plt.show()
+
+plot_fission_thresholds()
