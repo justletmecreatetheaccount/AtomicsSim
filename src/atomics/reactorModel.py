@@ -502,7 +502,7 @@ def plot_results(t, y):
     plt.xlabel('Time (s)')
     plt.ylabel('Number of nuclei')
     plt.title('Evolution of Nuclei in the Reactor')
-    plt.legend()
+    plt.legend(loc="lower left")
     plt.grid()
     plt.loglog()
     plt.show()
@@ -534,6 +534,51 @@ def plot_control_and_power(t, u, P):
     # ax1.set_xscale('log')
     plt.show()
 
+
+def plot_absorption_shares(t, y):
+    #Mistral
+    """Stacked share of the total neutron absorption rate per species, over time."""
+    # State order (useless branch): Th2 Th3 Pa3 U3 U5 U6 U7 U8 U9 Np9 Pu9 Pu0
+    #                        n_fast n_th FP_str FP Xe5
+    Th2, Th3, Pa3, U3, U5, U6, U7, U8, U9, Np9, Pu9, Pu0 = (y[:, i] for i in range(12))
+    n_fast, n_th = y[:, 12], y[:, 13]
+    Xe5 = y[:, 16]
+    phi_f = n_fast * v_fast
+    phi_t = n_th * v_th
+
+    rates = {
+        "U235":  U5  * (S_a_fast_U5  * phi_f + S_a_th_U5  * phi_t),
+        "U238":  U8  * (S_a_fast_U8  * phi_f + S_a_th_U8  * phi_t),
+        "U236":  U6  * (S_a_fast_U6  * phi_f + S_a_th_U6  * phi_t),
+        "U237":  U7  * (S_a_fast_U7  * phi_f + S_a_th_U7  * phi_t),
+        "U239":  U9  * (S_a_fast_U9  * phi_f + S_a_th_U9  * phi_t),
+        "Np239": Np9 * (S_a_fast_Np9 * phi_f + S_a_th_Np9 * phi_t),
+        "Pu239": Pu9 * (S_a_fast_Pu9 * phi_f + S_a_th_Pu9 * phi_t),
+        "Pu240": Pu0 * (S_a_fast_Pu0 * phi_f + S_a_th_Pu0 * phi_t),
+        "Th232": Th2 * (S_a_fast_Th2 * phi_f + S_a_th_Th2 * phi_t),
+        "Th233": Th3 * (S_a_fast_Th3 * phi_f + S_a_th_Th3 * phi_t),
+        "Pa233": Pa3 * (S_a_fast_Pa3 * phi_f + S_a_th_Pa3 * phi_t),
+        "U233":  U3  * (S_a_fast_U3  * phi_f + S_a_th_U3  * phi_t),
+        "Xe135": Xe5 * (S_c_fast_Xe5 * phi_f + S_c_th_Xe5 * phi_t),
+    }
+
+    total = sum(rates.values())
+    order = sorted(rates, key=lambda k: rates[k][-1], reverse=True)  # biggest at the bottom
+    shares = [rates[k] / total for k in order]
+
+    fig, ax = plt.subplots(figsize=(10, 5))
+    ax.stackplot(t, *shares, labels=order)
+    ax.set_xlabel("time [s]")
+    ax.set_ylabel("share of total absorption rate")
+    ax.set_xlim(t[0], t[-1])
+    ax.legend(loc="center left", bbox_to_anchor=(1.0, 0.5))
+    plt.tight_layout()
+    plt.show()
+
+    print("Final absorption shares:")
+    for k in order:
+        print(f"  {k:<6} {rates[k][-1] / total[-1]:.3e}")
+
 def save_data(t, y):
     header = ["t", "Th2", "Th3", "Pa3", "U3", "U5", "U6", "U7", "U8", "U9", "Np9", "Pu9", "Pu0", "n_fast", "n_th", "FP_str", "FP", "Xe5"]
     df = pd.DataFrame(y, columns=header[1:])
@@ -555,4 +600,5 @@ if __name__ == "__main__":
 
     # plot_factors(t, y)
     plot_results(t, y)
+    plot_absorption_shares(t, y)
     plot_control_and_power(t, u, P)
