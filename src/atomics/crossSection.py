@@ -13,10 +13,13 @@ def load_endf_section(file_name):
 
     E    = np.array([p["E"]   for p in pts])   # [eV]
     Sig  = np.array([p["Sig"] for p in pts])   # [barn]
-    return E, Sig, ds
+    lin = False
+    if ds.get("defaultInterpolation") == "Lin-Lin":
+        lin = True
+    return E, Sig, ds, lin
 
 
-def interpolate_cross_section(E, Sig, E_query):
+def interpolate_cross_section(E, Sig, E_query, lin):
     """Log-log interpolation, robust across many decades of magnitude.
 
     E_query: scalar, list or ndarray of energies in [eV]
@@ -29,7 +32,10 @@ def interpolate_cross_section(E, Sig, E_query):
     # np.interp does linear interpolation; do it in log-log space so that
     # the 1/sqrt(E) low-energy tail and decades-wide resonances behave well
     Sig_safe = np.maximum(Sig, 1e-30)  # évite log10(0)
-    logSig = np.interp(np.log10(E_query), np.log10(E), np.log10(Sig_safe))
+    if lin:
+        logSig = np.interp(E_query, E, Sig)          # linear in E and sigma
+    else:
+        logSig = np.interp(np.log10(E_query), np.log10(E), np.log10(Sig_safe))
     sigma = 10 ** logSig
     sigma[sigma < 1e-20] = 0.0  # les vrais zéros restent des zéros
     return sigma
@@ -57,8 +63,8 @@ def crossSection(X, Transfo, E_neutron):
     # Your work : here
     file_name = format("data/" + X.upper() + "_" + Transfo + ".json")
     
-    E, Sig, ds = load_endf_section(file_name)
-    sigma  = interpolate_cross_section(E, Sig, E_neutron)
+    E, Sig, ds, lin = load_endf_section(file_name)
+    sigma  = interpolate_cross_section(E, Sig, E_neutron, lin)
 
     
     
