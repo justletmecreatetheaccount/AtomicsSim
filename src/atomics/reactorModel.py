@@ -169,19 +169,19 @@ def print_data(fuelCompo):
 
     # Noyaux fissiles / fertiles : capture, fission, absorption
     nuclides = {
-        "U235":  (S_c_fast_U5,  S_c_th_U5,  S_f_fast_U5,  S_f_th_U5,  S_a_fast_U5,  S_a_th_U5,  decay_U5, hl_U5, S_c_fast_U5/S_f_fast_U5, S_c_th_U5/S_f_th_U5),
-        "U238":  (S_c_fast_U8,  S_c_th_U8,  S_f_fast_U8,  S_f_th_U8,  S_a_fast_U8,  S_a_th_U8,  decay_U8, hl_U8, S_c_fast_U8/S_f_fast_U8, S_c_th_U8/S_f_th_U8),
-        "U239":  (S_c_fast_U9,  S_c_th_U9,  S_f_fast_U9,  S_f_th_U9,  S_a_fast_U9,  S_a_th_U9,  decay_U9, hl_U9, S_c_fast_U9/S_f_fast_U9, S_c_th_U9/S_f_th_U9),
-        "Np239": (S_c_fast_Np9, S_c_th_Np9, S_f_fast_Np9, S_f_th_Np9, S_a_fast_Np9, S_a_th_Np9, decay_Np9, hl_Np9, S_c_fast_Np9/S_f_fast_Np9, S_c_th_Np9/S_f_th_Np9),
-        "Pu239": (S_c_fast_Pu9, S_c_th_Pu9, S_f_fast_Pu9, S_f_th_Pu9, S_a_fast_Pu9, S_a_th_Pu9, decay_Pu9, hl_Pu9, S_c_fast_Pu9/S_f_fast_Pu9, S_c_th_Pu9/S_f_th_Pu9),
-        "Pu240": (S_c_fast_Pu0, S_c_th_Pu0, S_f_fast_Pu0, S_f_th_Pu0, S_a_fast_Pu0, S_a_th_Pu0, decay_Pu0, hl_Pu0, S_c_fast_Pu0/S_f_fast_Pu0, S_c_th_Pu0/S_f_th_Pu0),
+        "U235":  (S_c_fast_U5,  S_c_th_U5,  S_f_fast_U5,  S_f_th_U5,  S_a_fast_U5,  S_a_th_U5,  decay_U5, hl_U5, S_c_fast_U5/S_f_fast_U5, S_c_th_U5/S_f_th_U5, S_a_th_U5/S_a_fast_U5),
+        "U238":  (S_c_fast_U8,  S_c_th_U8,  S_f_fast_U8,  S_f_th_U8,  S_a_fast_U8,  S_a_th_U8,  decay_U8, hl_U8, S_c_fast_U8/S_f_fast_U8, S_c_th_U8/S_f_th_U8, S_a_th_U8/S_a_fast_U8),
+        "U239":  (S_c_fast_U9,  S_c_th_U9,  S_f_fast_U9,  S_f_th_U9,  S_a_fast_U9,  S_a_th_U9,  decay_U9, hl_U9, S_c_fast_U9/S_f_fast_U9, S_c_th_U9/S_f_th_U9, S_a_th_U9/S_a_fast_U9),
+        "Np239": (S_c_fast_Np9, S_c_th_Np9, S_f_fast_Np9, S_f_th_Np9, S_a_fast_Np9, S_a_th_Np9, decay_Np9, hl_Np9, S_c_fast_Np9/S_f_fast_Np9, S_c_th_Np9/S_f_th_Np9, S_a_th_Np9/S_a_fast_Np9),
+        "Pu239": (S_c_fast_Pu9, S_c_th_Pu9, S_f_fast_Pu9, S_f_th_Pu9, S_a_fast_Pu9, S_a_th_Pu9, decay_Pu9, hl_Pu9, S_c_fast_Pu9/S_f_fast_Pu9, S_c_th_Pu9/S_f_th_Pu9, S_a_th_Pu9/S_a_fast_Pu9),
+        "Pu240": (S_c_fast_Pu0, S_c_th_Pu0, S_f_fast_Pu0, S_f_th_Pu0, S_a_fast_Pu0, S_a_th_Pu0, decay_Pu0, hl_Pu0, S_c_fast_Pu0/S_f_fast_Pu0, S_c_th_Pu0/S_f_th_Pu0, S_a_th_Pu0/S_a_fast_Pu0),
         # thorium chain
-        "Th232": (S_c_fast_Th2, S_c_th_Th2, S_f_fast_Th2, S_f_th_Th2, S_a_fast_Th2, S_a_th_Th2, decay_Th2, hl_Th2, S_c_fast_Th2/S_f_fast_Th2, S_c_th_Th2/S_f_th_Th2), # ignore decay -> no Ra8
-        "Th233": (S_c_fast_Th3, S_c_th_Th3, S_f_fast_Th3, S_f_th_Th3, S_a_fast_Th3, S_a_th_Th3, decay_Th3, hl_Th3, S_c_fast_Th3/S_f_fast_Th3, S_c_th_Th3/S_f_th_Th3), 
-        "Pa233": (S_c_fast_Pa3, S_c_th_Pa3, S_f_fast_Pa3, S_f_th_Pa3, S_a_fast_Pa3, S_a_th_Pa3, decay_Pa3, hl_Pa3, S_c_fast_Pa3/S_f_fast_Pa3, S_c_th_Pa3/S_f_th_Pa3),
-        "U233":  (S_c_fast_U3,  S_c_th_U3,  S_f_fast_U3,  S_f_th_U3,  S_a_fast_U3,  S_a_th_U3,  decay_U3, hl_U3, S_c_fast_U3/S_f_fast_U3, S_c_th_U3/S_f_th_U3), # ignore decay -> no Th9
+        "Th232": (S_c_fast_Th2, S_c_th_Th2, S_f_fast_Th2, S_f_th_Th2, S_a_fast_Th2, S_a_th_Th2, decay_Th2, hl_Th2, S_c_fast_Th2/S_f_fast_Th2, S_c_th_Th2/S_f_th_Th2, S_a_th_Th2/S_a_fast_Th2), # ignore decay -> no Ra8
+        "Th233": (S_c_fast_Th3, S_c_th_Th3, S_f_fast_Th3, S_f_th_Th3, S_a_fast_Th3, S_a_th_Th3, decay_Th3, hl_Th3, S_c_fast_Th3/S_f_fast_Th3, S_c_th_Th3/S_f_th_Th3, S_a_th_Th3/S_a_fast_Th3), 
+        "Pa233": (S_c_fast_Pa3, S_c_th_Pa3, S_f_fast_Pa3, S_f_th_Pa3, S_a_fast_Pa3, S_a_th_Pa3, decay_Pa3, hl_Pa3, S_c_fast_Pa3/S_f_fast_Pa3, S_c_th_Pa3/S_f_th_Pa3, S_a_th_Pa3/S_a_fast_Pa3),
+        "U233":  (S_c_fast_U3,  S_c_th_U3,  S_f_fast_U3,  S_f_th_U3,  S_a_fast_U3,  S_a_th_U3,  decay_U3, hl_U3, S_c_fast_U3/S_f_fast_U3, S_c_th_U3/S_f_th_U3, S_a_th_U3/S_a_fast_U3), # ignore decay -> no Th9
     }
-    header = rf"{'Noyau':<7}{'Σc fast':>12}{'Σc th':>12}{'Σf fast':>12}{'Σf th':>12}{'Σa fast':>12}{'Σa th':>12}{'decay':>12}{'hl (s)':>12}{"Σc/Σf fast":>12}{"Σc/Σf th":>12}"
+    header = rf"{'Noyau':<7}{'Σc fast':>12}{'Σc th':>12}{'Σf fast':>12}{'Σf th':>12}{'Σa fast':>12}{'Σa th':>12}{'decay':>12}{'hl (s)':>12}{"Σc/Σf fast":>12}{"Σc/Σf th":>12}{"Σa_th/Σa_f":>12}"
     print("\n=== Sections efficaces ===")
     print(header)
     print("-" * len(header))
@@ -189,7 +189,7 @@ def print_data(fuelCompo):
         print(f"{name:<7}" + "".join(f"{v:>12.3e}" for v in vals))
 
     print(f"{'Xe135':<7}{S_c_fast_Xe5:>12.3e}{S_c_th_Xe5:>12.3e}"
-          f"{'-':>12}{'-':>12}{S_c_fast_Xe5:>12.3e}{S_c_th_Xe5:>12.3e}{decay_Xe5:>12.3e}{hl_Xe5:>12.3e}{'-':>12}{'-':>12}")
+          f"{'-':>12}{'-':>12}{S_c_fast_Xe5:>12.3e}{S_c_th_Xe5:>12.3e}{decay_Xe5:>12.3e}{hl_Xe5:>12.3e}{'-':>12}{'-':>12}{'-':>12}")
 
     print("\n=== Composition du combustible ===")
     m, N = compute_initial_conditions(fuelCompo, m_fuel)
@@ -280,18 +280,18 @@ def function_simpl(t, X, u, FP_class):
     control_rod = True
     poison = True
 
-    new_U5 = -U5 * (S_a_fast_U5 * phi_fast + S_a_th_U5 * phi_th)
-    new_U8 = -U8 * (S_a_fast_U8 * phi_fast + S_a_th_U8 * phi_th)
+    new_U5 = -U5 * (S_a_fast_U5 * phi_fast + S_a_th_U5 * phi_th) # Removed decay
+    new_U8 = -U8 * (S_a_fast_U8 * phi_fast + S_c_th_U8 * phi_th) # Removed decay and thermal fission
     new_U9 = -U9 * (S_a_fast_U9 * phi_fast + S_a_th_U9 * phi_th + decay_U9) + U8 * (S_c_fast_U8 * phi_fast + S_c_th_U8 * phi_th)
     new_Np9 = U9 * decay_U9 - Np9 * (S_a_fast_Np9 * phi_fast + S_a_th_Np9 * phi_th + decay_Np9)
-    new_Pu9 = Np9 * decay_Np9 - Pu9 * (S_a_fast_Pu9 * phi_fast + S_a_th_Pu9 * phi_th)
-    new_Pu0 = Pu9 * (S_c_fast_Pu9 * phi_fast + S_c_th_Pu9 * phi_th) - Pu0 * (S_a_fast_Pu0 * phi_fast + S_a_th_Pu0 * phi_th)
+    new_Pu9 = Np9 * decay_Np9 - Pu9 * (S_a_fast_Pu9 * phi_fast + S_a_th_Pu9 * phi_th) # Removed decay
+    new_Pu0 = Pu9 * (S_c_fast_Pu9 * phi_fast + S_c_th_Pu9 * phi_th) - Pu0 * (S_a_fast_Pu0 * phi_fast + S_c_th_Pu0 * phi_th) # Removed decay and thermal fission
 
     # Thorium chain
-    new_Th2 = -Th2 * (S_a_fast_Th2 * phi_fast + S_a_th_Th2 * phi_th)
-    new_Th3 = -Th3 * (S_a_fast_Th3 * phi_fast + S_a_th_Th3 * phi_th + decay_Th3) + Th2 * (S_c_fast_Th2 * phi_fast + S_c_th_Th2 * phi_th) 
-    new_Pa3 = -Pa3 * (S_a_fast_Pa3 * phi_fast + S_a_th_Pa3 * phi_th + decay_Pa3) + Th3 * decay_Th3
-    new_U3 = -U3 * (S_a_fast_U3 * phi_fast + S_a_th_U3 * phi_th) + Pa3 * decay_Pa3
+    new_Th2 = -Th2 * (S_a_fast_Th2 * phi_fast + S_c_th_Th2 * phi_th) # Removed decay and thermal fission
+    new_Th3 = -Th3 * (S_a_fast_Th3 * phi_fast + S_a_th_Th3 * phi_th + decay_Th3) + Th2 * (S_c_fast_Th2 * phi_fast + S_c_th_Th2 * phi_th) # Could remove the fast absorption
+    new_Pa3 = -Pa3 * (S_a_fast_Pa3 * phi_fast + S_c_th_Pa3 * phi_th + decay_Pa3) + Th3 * decay_Th3 # Removed thermal fission
+    new_U3 = -U3 * (S_a_fast_U3 * phi_fast + S_a_th_U3 * phi_th) + Pa3 * decay_Pa3 # Removed decay
 
     Sum_fission = U5 * (S_f_fast_U5 * phi_fast + S_f_th_U5 * phi_th) + U8 * (S_f_fast_U8 * phi_fast + S_f_th_U8 * phi_th) + U9 * (S_f_fast_U9 * phi_fast + S_f_th_U9 * phi_th) + U3 * (S_f_fast_U3 * phi_fast + S_f_th_U3 * phi_th)
     Sum_fission += Pu9 * (S_f_fast_Pu9 * phi_fast + S_f_th_Pu9 * phi_th) + Pu0 * (S_f_fast_Pu0 * phi_fast + S_f_th_Pu0 * phi_th)
