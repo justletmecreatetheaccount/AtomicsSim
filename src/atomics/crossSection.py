@@ -64,7 +64,7 @@ def crossSection(X, Transfo, E_neutron):
     file_name = format("data/" + X.upper() + "_" + Transfo + ".json")
     
     E, Sig, ds, lin = load_endf_section(file_name)
-    sigma  = interpolate_cross_section(E, Sig, E_neutron, lin)
+    sigma  = interpolate_cross_section(E, Sig, E_neutron, False)
 
     
     
@@ -120,4 +120,4 @@ def plot_fission_thresholds():
     plt.tight_layout()
     plt.show()
 
-plot_fission_thresholds()
+# plot_fission_thresholds()

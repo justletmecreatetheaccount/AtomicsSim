@@ -188,8 +188,8 @@ def print_data(fuelCompo):
     # Noyaux fissiles / fertiles : capture, fission, absorption
     nuclides = {
         "U235":  (S_c_fast_U5,  S_c_th_U5,  S_f_fast_U5,  S_f_th_U5,  S_a_fast_U5,  S_a_th_U5,  decay_U5, hl_U5, S_c_fast_U5/S_f_fast_U5, S_c_th_U5/S_f_th_U5, S_a_th_U5/S_a_fast_U5),
-        "U236":  (S_c_fast_U6,  S_c_th_U6,  S_f_fast_U6,  S_f_th_U6,  S_a_fast_U6,  S_a_th_U6,  decay_U6, hl_U6, S_c_fast_U6/S_f_fast_U6, S_c_th_U6/S_f_th_U6),
-        "U237":  (S_c_fast_U7,  S_c_th_U7,  S_f_fast_U7,  S_f_th_U7,  S_a_fast_U7,  S_a_th_U7,  decay_U7, hl_U7, S_c_fast_U7/S_f_fast_U7, S_c_th_U7/S_f_th_U7),
+        "U236":  (S_c_fast_U6,  S_c_th_U6,  S_f_fast_U6,  S_f_th_U6,  S_a_fast_U6,  S_a_th_U6,  decay_U6, hl_U6, S_c_fast_U6/S_f_fast_U6, S_c_th_U6/S_f_th_U6, S_a_th_U6/S_a_fast_U6),
+        "U237":  (S_c_fast_U7,  S_c_th_U7,  S_f_fast_U7,  S_f_th_U7,  S_a_fast_U7,  S_a_th_U7,  decay_U7, hl_U7, S_c_fast_U7/S_f_fast_U7, S_c_th_U7/S_f_th_U7, S_a_th_U7/S_a_fast_U7),
         "U238":  (S_c_fast_U8,  S_c_th_U8,  S_f_fast_U8,  S_f_th_U8,  S_a_fast_U8,  S_a_th_U8,  decay_U8, hl_U8, S_c_fast_U8/S_f_fast_U8, S_c_th_U8/S_f_th_U8, S_a_th_U8/S_a_fast_U8),
         "U239":  (S_c_fast_U9,  S_c_th_U9,  S_f_fast_U9,  S_f_th_U9,  S_a_fast_U9,  S_a_th_U9,  decay_U9, hl_U9, S_c_fast_U9/S_f_fast_U9, S_c_th_U9/S_f_th_U9, S_a_th_U9/S_a_fast_U9),
         "Np239": (S_c_fast_Np9, S_c_th_Np9, S_f_fast_Np9, S_f_th_Np9, S_a_fast_Np9, S_a_th_Np9, decay_Np9, hl_Np9, S_c_fast_Np9/S_f_fast_Np9, S_c_th_Np9/S_f_th_Np9, S_a_th_Np9/S_a_fast_Np9),
@@ -472,20 +472,27 @@ def compute__reactivity(k):
     return (k-1)/k
 
 def plot_results(t, y):
-    U5 = y[:, 0]
-    U6 = y[:, 1]
-    U7 = y[:, 2]
-    U8 = y[:, 3]
-    U9 = y[:, 4]
-    Np9 = y[:, 5]
-    Pu9 = y[:, 6]
-    Pu0 = y[:, 7]
-    n_fast = y[:, 8]
-    n_th = y[:, 9]
-    FP = y[:, 10]
-    Xe5 = y[:, 11]
+    print(y.shape)
+    Th2 = y[:, 0]
+    Th3 = y[:, 1]
+    Pa3 = y[:, 2]
+    U3 = y[:, 3]
+    U5 = y[:, 4]
+    U6 = y[:, 5]
+    U7 = y[:, 6]
+    U8 = y[:, 7]
+    U9 = y[:, 8]
+    Np9 = y[:, 9]
+    Pu9 = y[:, 10]
+    Pu0 = y[:, 11]
+    n_fast = y[:, 12]
+    n_th = y[:, 13]
+    FP_str = y[:,14]
+    FP = y[:,15]
+    Xe5 = y[:,16]
 
     plt.figure(figsize=(12, 8))
+    plt.plot(t, U3, label='U233')
     plt.plot(t, U5, label='U235')
     plt.plot(t, U6, label='U236')
     plt.plot(t, U7, label='U237')
