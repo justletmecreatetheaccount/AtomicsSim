@@ -19,3 +19,4 @@ src/.DS_Store
 # others
 src/atomics/tunePID.py
 Results.csv
+figures/

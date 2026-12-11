@@ -187,6 +187,7 @@ def print_data(fuelCompo):
 
     # Noyaux fissiles / fertiles : capture, fission, absorption
     nuclides = {
+        "U233":  (S_c_fast_U3,  S_c_th_U3,  S_f_fast_U3,  S_f_th_U3,  S_a_fast_U3,  S_a_th_U3,  decay_U3, hl_U3, S_c_fast_U3/S_f_fast_U3, S_c_th_U3/S_f_th_U3, S_a_th_U3/S_a_fast_U3),
         "U235":  (S_c_fast_U5,  S_c_th_U5,  S_f_fast_U5,  S_f_th_U5,  S_a_fast_U5,  S_a_th_U5,  decay_U5, hl_U5, S_c_fast_U5/S_f_fast_U5, S_c_th_U5/S_f_th_U5, S_a_th_U5/S_a_fast_U5),
         "U236":  (S_c_fast_U6,  S_c_th_U6,  S_f_fast_U6,  S_f_th_U6,  S_a_fast_U6,  S_a_th_U6,  decay_U6, hl_U6, S_c_fast_U6/S_f_fast_U6, S_c_th_U6/S_f_th_U6, S_a_th_U6/S_a_fast_U6),
         "U237":  (S_c_fast_U7,  S_c_th_U7,  S_f_fast_U7,  S_f_th_U7,  S_a_fast_U7,  S_a_th_U7,  decay_U7, hl_U7, S_c_fast_U7/S_f_fast_U7, S_c_th_U7/S_f_th_U7, S_a_th_U7/S_a_fast_U7),
@@ -293,7 +294,7 @@ def function(t, X, u, FP_class):
 
     return new_Th2, new_Th3, new_Pa3, new_U3, new_U5, new_U6, new_U7, new_U8, new_U9, new_Np9, new_Pu9, new_Pu0, new_n_fast, new_n_th, new_FP_str, new_FP, new_Xe5, P_tot
 
-def function_simpl(t, X, u, FP_class):
+def function_simple(t, X, u, FP_class):
     Th2, Th3, Pa3, U3, U5, _ , _, U8, U9, Np9, Pu9, Pu0, n_fast, n_th, FP_str, FP, Xe5 = X
     phi_th = n_th * v_th
     phi_fast = n_fast * v_fast
@@ -471,7 +472,7 @@ def compute_multiplication_factor(n_fast, n_th):
 def compute__reactivity(k):
     return (k-1)/k
 
-def plot_results(t, y):
+def plot_results(t, y, u, P):
     print(y.shape)
     Th2 = y[:, 0]
     Th3 = y[:, 1]
@@ -491,27 +492,37 @@ def plot_results(t, y):
     FP = y[:,15]
     Xe5 = y[:,16]
 
-    plt.figure(figsize=(12, 8))
-    plt.plot(t, U3, label='U233')
-    plt.plot(t, U5, label='U235')
-    plt.plot(t, U6, label='U236')
-    plt.plot(t, U7, label='U237')
-    plt.plot(t, U8, label='U238')
-    plt.plot(t, U9, label='U239')
-    plt.plot(t, Np9, label='Np239')
-    plt.plot(t, Pu9, label='Pu239')
-    plt.plot(t, Pu0, label='Pu240')
-    plt.plot(t, FP, label='Fission Products')
-    plt.plot(t, Xe5, label='Xe135')
-    plt.plot(t, n_fast, label='Fast Neutrons')
-    plt.plot(t, n_th, label='Thermal Neutrons')
+    fig, ax = plt.subplots(figsize=(14, 8))
+    ax.plot(t, U3, label='U233')
+    ax.plot(t, U5, label='U235')
+    ax.plot(t, U6, label='U236')
+    ax.plot(t, U7, label='U237')
+    ax.plot(t, U8, label='U238')
+    ax.plot(t, U9, label='U239')
+    ax.plot(t, Np9, label='Np239')
+    ax.plot(t, Pu9, label='Pu239')
+    ax.plot(t, Pu0, label='Pu240')
+    ax.plot(t, FP, label='Fission Products')
+    ax.plot(t, Xe5, label='Xe135')
+    ax.plot(t, n_fast, label='Fast Neutrons', linestyle=':')
+    ax.plot(t, n_th, label='Thermal Neutrons', linestyle=':')
+    ax.plot(t, P, label='Power (W)', color='k', linewidth=1.5, linestyle='--')
 
-    plt.xlabel('Time (s)')
-    plt.ylabel('Number of nuclei')
-    plt.title('Evolution of Nuclei in the Reactor')
-    plt.legend(loc="lower left")
-    plt.grid()
-    plt.loglog()
+    ax2 = ax.twinx()
+    ax2.plot(t, u, label='Control u', color='crimson', linewidth=1.5, linestyle='--')
+    ax2.set_ylabel('Control u', color='crimson')
+    ax2.tick_params(axis='y', colors='crimson')
+
+
+    ax.set_xlabel('Time (s)')
+    ax.set_ylabel('Number of nuclei / Power (W)')
+    ax.set_title('Evolution of Nuclei and Power in the Reactor')
+    ax.legend(loc='center left', bbox_to_anchor=(1.02, 0.5), ncol=1, frameon=True)
+    ax.grid()
+    ax.set_xscale('log')
+    ax.set_yscale('log')
+    fig.tight_layout()
+    plt.savefig("figures/evolution.pdf")
     plt.show()
 
 def plot_factors(t, y):
@@ -523,6 +534,7 @@ def plot_factors(t, y):
     # plt.plot(rho, label="Reactivity")
     plt.legend()
     plt.loglog()
+    plt.savefig("figures/factors.pdf")
     plt.show()
 
 def plot_control_and_power(t, u, P):
@@ -539,6 +551,7 @@ def plot_control_and_power(t, u, P):
     # ax2.set_ylim(0, 1)
 
     # ax1.set_xscale('log')
+    plt.savefig("figures/control.pdf")
     plt.show()
 
 
@@ -580,6 +593,7 @@ def plot_absorption_shares(t, y):
     ax.set_xlim(t[0], t[-1])
     ax.legend(loc="center left", bbox_to_anchor=(1.0, 0.5))
     plt.tight_layout()
+    plt.savefig("figures/absorption_share.pdf")
     plt.show()
 
     print("Final absorption shares:")
@@ -630,6 +644,7 @@ def plot_halflives():
     ax.set_xlim(0.3, 3e18)
     ax.legend(loc="lower right")
     plt.tight_layout()
+    plt.savefig("figures/halflifes.pdf")
     plt.show()
 
 def save_data(t, y):
@@ -653,6 +668,6 @@ if __name__ == "__main__":
     # save_data(t, y)
 
     # plot_factors(t, y)
-    plot_results(t, y)
+    plot_results(t, y, u, P)
     plot_absorption_shares(t, y)
     plot_control_and_power(t, u, P)

@@ -33,10 +33,10 @@ def interpolate_cross_section(E, Sig, E_query, lin):
     # the 1/sqrt(E) low-energy tail and decades-wide resonances behave well
     Sig_safe = np.maximum(Sig, 1e-30)  # évite log10(0)
     if lin:
-        logSig = np.interp(E_query, E, Sig)          # linear in E and sigma
+        sigma = np.interp(E_query, E, Sig)          # linear in E and sigma
     else:
         logSig = np.interp(np.log10(E_query), np.log10(E), np.log10(Sig_safe))
-    sigma = 10 ** logSig
+        sigma = 10 ** logSig
     sigma[sigma < 1e-20] = 0.0  # les vrais zéros restent des zéros
     return sigma
 
@@ -79,7 +79,13 @@ def crossSection(X, Transfo, E_neutron):
     return sigma
 
 # Try the function:
-# cs = crossSection(X='U235', Transfo='Fission', E_neutron=np.logspace(-5,6,10000).tolist())
+# cs = crossSection(X='U235', Transfo='Fission', E_neutron=np.logspace(-4,6,10000).tolist())
+# fig, ax = plt.subplots(figsize=(8, 5))
+# ax.plot(np.logspace(-4,6,10000).tolist(), cs)
+# ax.set_xscale("log")
+# ax.set_yscale("log")
+# plt.show()
+
 def plot_fission_thresholds():
     """Fission cross sections vs energy: U235 (fissile), U238/Th232 (threshold
     fissioners), Pa233 (no data at thermal, sigma_f := 0 there)."""
@@ -88,7 +94,7 @@ def plot_fission_thresholds():
 
     for nuclide in ["U235", "U238", "Th232", "Pa233"]:
 
-        E, Sig, ds = load_endf_section(f"data/{nuclide.upper()}_Fission.json")
+        E, Sig, ds, lin = load_endf_section(f"data/{nuclide.upper()}_Fission.json")
         Sig = np.where(Sig > 0, Sig, np.nan)  # channel closed: break the line, don't bridge
 
         if E[0] > E_th:
@@ -120,4 +126,3 @@ def plot_fission_thresholds():
     plt.tight_layout()
     plt.show()
 
-# plot_fission_thresholds()
