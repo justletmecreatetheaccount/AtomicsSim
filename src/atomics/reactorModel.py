@@ -7,6 +7,16 @@ import molarMass as mM
 import halfLife as hL
 import crossSection as cS
 
+plt.rcParams.update({
+    "font.size": 14,           # taille de base (texte, ticks par défaut)
+    "axes.titlesize": 18,      # titre
+    "axes.labelsize": 16,      # labels des axes
+    "xtick.labelsize": 13,     # graduations x
+    "ytick.labelsize": 13,     # graduations y
+    "legend.fontsize": 12,     # légende
+    "figure.titlesize": 20,    # suptitle
+})
+
 dt = 1e-4
 
 E_fast = 1e6 #1 MeV
