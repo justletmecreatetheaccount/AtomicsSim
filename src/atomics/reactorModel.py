@@ -665,7 +665,7 @@ if __name__ == "__main__":
     plot_halflives()
     # print(f"burnup: {reactorModel(fuelCompo, FPCompo, 200, n_th0, n_fast0, m_fuel)}")
     t, y, u, P = reactorModel(fuelCompo, FPCompo, 200, n_th0, n_fast0, m_fuel)
-    # save_data(t, y)
+    save_data(t, y)
 
     # plot_factors(t, y)
     plot_results(t, y, u, P)
