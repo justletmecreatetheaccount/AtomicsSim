@@ -155,10 +155,10 @@ poison = 1
 class Fuel:
     def __init__(self):
         # MOX : PuO2 + UO2 + ThO2
-        self.U235 = 0 # 0.03
+        self.U235 = 0.05 # 0.03
         self.U238 = 0 # 0.97
         self.Pu239 = 0
-        self.Th232 = 1
+        self.Th232 = 0.95
 
 class FP:
     def __init__(self):
@@ -660,7 +660,7 @@ def plot_halflives():
     plt.show()
 
 def save_data(t, y, u, P):
-    header = ["t", "P", "u", "Th2", "Th3", "Pa3", "U3", "U5", "U6", "U7", "U8", "U9", "Np9", "Pu9", "Pu0", "n_fast", "n_th", "FP_str", "FP", "Xe5"]
+    header = ["t", "P", "Th2", "Th3", "Pa3", "U3", "U5", "U6", "U7", "U8", "U9", "Np9", "Pu9", "Pu0", "n_fast", "n_th", "FP_str", "FP", "Xe5"]
     df = pd.DataFrame(y, columns=header[2:])
     df.insert(0, header[0], t)
     df.insert(1, header[1], P)
@@ -675,12 +675,12 @@ if __name__ == "__main__":
     n_fast0 = 1e10 / V
 
     print_data(fuelCompo)
-    plot_halflives()
+    # plot_halflives()
     # print(f"burnup: {reactorModel(fuelCompo, FPCompo, 200, n_th0, n_fast0, m_fuel)}")
     t, y, u, P = reactorModel(fuelCompo, FPCompo, 200, n_th0, n_fast0, m_fuel)
     save_data(t, y, u, P)
 
-    plot_factors(t, y)
-    # plot_results(t, y, u, P)
+    # plot_factors(t, y)
+    plot_results(t, y, u, P)
     # plot_absorption_shares(t, y)
     # plot_control_and_power(t, u, P)
