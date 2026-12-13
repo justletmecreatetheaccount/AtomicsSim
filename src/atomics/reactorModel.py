@@ -155,10 +155,10 @@ poison = 1
 class Fuel:
     def __init__(self):
         # MOX : PuO2 + UO2 + ThO2
-        self.U235 = 0.03
-        self.U238 = 0.97
+        self.U235 = 0 # 0.03
+        self.U238 = 0 # 0.97
         self.Pu239 = 0
-        self.Th232 = 0
+        self.Th232 = 1
 
 class FP:
     def __init__(self):
@@ -258,7 +258,8 @@ def function(t, X, u, FP_class):
     Sum_fission = U5 * (S_f_fast_U5 * phi_fast + S_f_th_U5 * phi_th) + U6 * (S_f_fast_U6 * phi_fast + S_f_th_U6 * phi_th) + U7 * (S_f_fast_U7 * phi_fast + S_f_th_U7 * phi_th) + U8 * (S_f_fast_U8 * phi_fast + S_f_th_U8 * phi_th) + U9 * (S_f_fast_U9 * phi_fast + S_f_th_U9 * phi_th) + U3 * (S_f_fast_U3 * phi_fast + S_f_th_U3 * phi_th)
     Sum_fission += Pu9 * (S_f_fast_Pu9 * phi_fast + S_f_th_Pu9 * phi_th) + Pu0 * (S_f_fast_Pu0 * phi_fast + S_f_th_Pu0 * phi_th)
     Sum_fission += Np9 * (S_f_fast_Np9 * phi_fast + S_f_th_Np9 * phi_th)
-    Sum_fission += Th3 * (S_f_fast_Th3 * phi_fast + S_f_th_Th3 * phi_th) # ignoring the rest
+    Sum_fission += Th3 * (S_f_fast_Th3 * phi_fast + S_f_th_Th3 * phi_th)
+    Sum_fission += Th2 * (S_f_fast_Th2 * phi_fast + S_f_th_Th2 * phi_th)
 
     Sum_absorption_fast = U5 * (S_a_fast_U5 * phi_fast) + U6 * (S_a_fast_U6 * phi_fast) + U7 * (S_a_fast_U7 * phi_fast) + U8 * (S_a_fast_U8 * phi_fast) + U9 * (S_a_fast_U9 * phi_fast) + U3 * (S_a_fast_U3 * phi_fast)
     Sum_absorption_fast += Pu9 * (S_a_fast_Pu9 * phi_fast) + Pu0 * (S_a_fast_Pu0 * phi_fast)
@@ -329,7 +330,8 @@ def function_simple(t, X, u, FP_class):
     Sum_fission = U5 * (S_f_fast_U5 * phi_fast + S_f_th_U5 * phi_th) + U8 * (S_f_fast_U8 * phi_fast + S_f_th_U8 * phi_th) + U9 * (S_f_fast_U9 * phi_fast + S_f_th_U9 * phi_th) + U3 * (S_f_fast_U3 * phi_fast + S_f_th_U3 * phi_th)
     Sum_fission += Pu9 * (S_f_fast_Pu9 * phi_fast + S_f_th_Pu9 * phi_th) + Pu0 * (S_f_fast_Pu0 * phi_fast + S_f_th_Pu0 * phi_th)
     Sum_fission += Np9 * (S_f_fast_Np9 * phi_fast + S_f_th_Np9 * phi_th)
-    Sum_fission += Th3 * (S_f_fast_Th3 * phi_fast + S_f_th_Th3 * phi_th) # ignoring the rest
+    Sum_fission += Th3 * (S_f_fast_Th3 * phi_fast + S_f_th_Th3 * phi_th)
+    Sum_fission += Th2 * (S_f_fast_Th2 * phi_fast + S_f_th_Th2 * phi_th)
 
     Sum_absorption_fast = U5 * (S_a_fast_U5 * phi_fast) + U8 * (S_a_fast_U8 * phi_fast) + U9 * (S_a_fast_U9 * phi_fast) + U3 * (S_a_fast_U3 * phi_fast)
     Sum_absorption_fast += Pu9 * (S_a_fast_Pu9 * phi_fast) + Pu0 * (S_a_fast_Pu0 * phi_fast)
@@ -657,11 +659,12 @@ def plot_halflives():
     plt.savefig("figures/halflifes.pdf")
     plt.show()
 
-def save_data(t, y):
-    header = ["t", "Th2", "Th3", "Pa3", "U3", "U5", "U6", "U7", "U8", "U9", "Np9", "Pu9", "Pu0", "n_fast", "n_th", "FP_str", "FP", "Xe5"]
-    df = pd.DataFrame(y, columns=header[1:])
+def save_data(t, y, u, P):
+    header = ["t", "P", "u", "Th2", "Th3", "Pa3", "U3", "U5", "U6", "U7", "U8", "U9", "Np9", "Pu9", "Pu0", "n_fast", "n_th", "FP_str", "FP", "Xe5"]
+    df = pd.DataFrame(y, columns=header[2:])
     df.insert(0, header[0], t)
-    df.to_csv("Results.csv")
+    df.insert(1, header[1], P)
+    df.to_csv("ResultTH.csv")
     return df
 
 
@@ -675,9 +678,9 @@ if __name__ == "__main__":
     plot_halflives()
     # print(f"burnup: {reactorModel(fuelCompo, FPCompo, 200, n_th0, n_fast0, m_fuel)}")
     t, y, u, P = reactorModel(fuelCompo, FPCompo, 200, n_th0, n_fast0, m_fuel)
-    save_data(t, y)
+    save_data(t, y, u, P)
 
-    # plot_factors(t, y)
-    plot_results(t, y, u, P)
-    plot_absorption_shares(t, y)
-    plot_control_and_power(t, u, P)
+    plot_factors(t, y)
+    # plot_results(t, y, u, P)
+    # plot_absorption_shares(t, y)
+    # plot_control_and_power(t, u, P)
