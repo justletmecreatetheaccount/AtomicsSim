@@ -155,10 +155,10 @@ poison = 1
 class Fuel:
     def __init__(self):
         # MOX : PuO2 + UO2 + ThO2
-        self.U235 = 0.05 # 0.03
-        self.U238 = 0 # 0.97
+        self.U235 = 0.03
+        self.U238 = 0.97
         self.Pu239 = 0
-        self.Th232 = 0.95
+        self.Th232 = 0
 
 class FP:
     def __init__(self):
