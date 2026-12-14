@@ -1,0 +1,50 @@
+{
+  "format":"Endf_MF8_MT457-v0.1",
+  "now":"2026-12-14T19:05:25.515Z",
+  "program":"EndfSect457, by V.Zerkin, IAEA-NDS, ver.2022-08-19",
+  "id":"22211975"
+  ,"dataType":"Radioactive decay data"
+  ,"datTyp":"e6mt457"
+  ,"Library":"JEFF-4.0"
+  ,"EDATE":"EVAL-AUG09"
+  ,"AUTH": "A.L.NICHOLS"
+  ,"HSUB1":"----JEFF-40"
+  ,"MAT":3610 ,"NSUB":"4"
+  ,"Nucleus":"Am-244"
+  ,"MF":8 ,"MT":457
+  ,"ZA":95244 ,"AWR":241.968
+  ,"T12s":36360.0 ,"dT12s":360.0
+  ,"T12":10.1 ,"dT12":0.1 ,"uT12":"h"
+  ,"Ebeta":109.85 ,"dEbeta":0.31 ,"uEbeta":"keV"
+  ,"Egamma":0.0 ,"dEgamma":0.0 ,"uEgamma":"keV"
+  ,"Ealpha":0.0 ,"dEalpha":0.0 ,"uEalpha":"keV"
+  ,"Spin":6.0
+  ,"Parity":"minus"
+  ,"LISO":0
+  ,"LIS": 0
+  ,"nDecayModes":1
+  ,"nRadTypes":1
+  ,"DecayModes":[
+    {"i":1 ,"RTYP":"1" ,"txRTYP":"Beta-"
+     ,"DecayQ":387.111, "dDecayQ":1.0 ,"uDecayQ":"keV"
+     ,"ToIsomer":1
+    }
+  ]
+  ,"RadTypes":[
+    {"i":1 ,"STYP":"1" ,"txSTYP":"Beta-"
+     ,"AveDecayEne":109.85, "dAveDecayEne":0.31 ,"uAveDecayEne":"keV"
+     ,"DiscreteSpectrum": {
+        "Normalization":0.01 ,"dNormalization":0.0
+       ,"nPts":1 ,"PtsTyp":"endpoint"
+       ,"PtsUnit": [ {"E":"keV"} ,{"dE":"keV"} ,{"RI":"no-dim"} ,{"dRI":"no-dim"} ]
+       ,"Pts": [
+	   {"i":1  ,"E":387.109  ,"dE":1.0       ,"RI":100.0      ,"dRI":0.0        ,"RTYP":"1" ,"TYPE":"1" }
+        ]
+       ,"Legend": [
+          {"TYPE":{"1":"Allowed or super-allowed"}}
+         ,{"RTYP":{"1":"Beta-"}}
+        ]
+      }
+    }
+  ]
+}
