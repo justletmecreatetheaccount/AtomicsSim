@@ -143,6 +143,15 @@ decay_Pu0 = np.log(2) / hl_Pu0
 S_a_fast_Pu0 = S_c_fast_Pu0 + S_f_fast_Pu0
 S_a_th_Pu0 = S_c_th_Pu0 + S_f_th_Pu0
 
+S_c_fast_Pu2 = cS.crossSection("Pu242", "Capture", E_fast)[2] * barn
+S_c_th_Pu2 = cS.crossSection("Pu242", "Capture", E_th)[2] * barn
+S_f_fast_Pu2 = cS.crossSection("Pu242", "Fission", E_fast)[2] * barn
+S_f_th_Pu2 = cS.crossSection("Pu242", "Fission", E_th)[2] * barn
+hl_Pu2 = hL.halfLife("Pu242", "Alpha")
+decay_Pu2 = np.log(2) / hl_Pu2
+S_a_fast_Pu2 = S_c_fast_Pu2 + S_f_fast_Pu2
+S_a_th_Pu2 = S_c_th_Pu2 + S_f_th_Pu2
+
 S_c_fast_Xe5 = cS.crossSection("Xe135", "Capture", E_fast)[0] * barn
 S_c_th_Xe5 = cS.crossSection("Xe135", "Capture", E_th)[0] * barn
 hl_Xe5 = hL.halfLife("Xe135", "BetaMinus")
@@ -206,6 +215,7 @@ def print_data(fuelCompo):
         "Np239": (S_c_fast_Np9, S_c_th_Np9, S_f_fast_Np9, S_f_th_Np9, S_a_fast_Np9, S_a_th_Np9, decay_Np9, hl_Np9, S_c_fast_Np9/S_f_fast_Np9, S_c_th_Np9/S_f_th_Np9, S_a_th_Np9/S_a_fast_Np9),
         "Pu239": (S_c_fast_Pu9, S_c_th_Pu9, S_f_fast_Pu9, S_f_th_Pu9, S_a_fast_Pu9, S_a_th_Pu9, decay_Pu9, hl_Pu9, S_c_fast_Pu9/S_f_fast_Pu9, S_c_th_Pu9/S_f_th_Pu9, S_a_th_Pu9/S_a_fast_Pu9),
         "Pu240": (S_c_fast_Pu0, S_c_th_Pu0, S_f_fast_Pu0, S_f_th_Pu0, S_a_fast_Pu0, S_a_th_Pu0, decay_Pu0, hl_Pu0, S_c_fast_Pu0/S_f_fast_Pu0, S_c_th_Pu0/S_f_th_Pu0, S_a_th_Pu0/S_a_fast_Pu0),
+        "Pu242": (S_c_fast_Pu2, S_c_th_Pu2, S_f_fast_Pu2, S_f_th_Pu2, S_a_fast_Pu2, S_a_th_Pu2, decay_Pu2, hl_Pu2, S_c_fast_Pu2/S_f_fast_Pu2, S_c_th_Pu2/S_f_th_Pu2, S_a_th_Pu2/S_a_fast_Pu2),
         # thorium chain
         "Th232": (S_c_fast_Th2, S_c_th_Th2, S_f_fast_Th2, S_f_th_Th2, S_a_fast_Th2, S_a_th_Th2, decay_Th2, hl_Th2, S_c_fast_Th2/S_f_fast_Th2, S_c_th_Th2/S_f_th_Th2, S_a_th_Th2/S_a_fast_Th2), # ignore decay -> no Ra8
         "Th233": (S_c_fast_Th3, S_c_th_Th3, S_f_fast_Th3, S_f_th_Th3, S_a_fast_Th3, S_a_th_Th3, decay_Th3, hl_Th3, S_c_fast_Th3/S_f_fast_Th3, S_c_th_Th3/S_f_th_Th3, S_a_th_Th3/S_a_fast_Th3), 
