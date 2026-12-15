@@ -1,0 +1,131 @@
+{
+  "format":"Endf_MF8_MT457-v0.1",
+  "now":"2026-12-14T19:02:33.139Z",
+  "program":"EndfSect457, by V.Zerkin, IAEA-NDS, ver.2022-08-19",
+  "id":"22211985"
+  ,"dataType":"Radioactive decay data"
+  ,"datTyp":"e6mt457"
+  ,"Library":"JEFF-4.0"
+  ,"EDATE":"EVAL-OCT09"
+  ,"AUTH": "A.L.NICHOLS"
+  ,"HSUB1":"----JEFF-40"
+  ,"MAT":3606 ,"NSUB":"4"
+  ,"Nucleus":"Am-242"
+  ,"MF":8 ,"MT":457
+  ,"ZA":95242 ,"AWR":239.98
+  ,"T12s":57636.0 ,"dT12s":72.0
+  ,"T12":16.01 ,"dT12":0.02 ,"uT12":"h"
+  ,"Ebeta":174.3155 ,"dEbeta":0.2765857 ,"uEbeta":"keV"
+  ,"Egamma":17.83857 ,"dEgamma":0.5705501 ,"uEgamma":"keV"
+  ,"Ealpha":0.0 ,"dEalpha":0.0 ,"uEalpha":"keV"
+  ,"Spin":1.0
+  ,"Parity":"minus"
+  ,"LISO":0
+  ,"LIS": 0
+  ,"nDecayModes":2
+  ,"nRadTypes":5
+  ,"DecayModes":[
+    {"i":1 ,"RTYP":"2" ,"txRTYP":"EC|Beta+"
+     ,"DecayQ":751.1, "dDecayQ":0.7 ,"uDecayQ":"keV"
+     ,"Branching":0.171 ,"dBranching":0.001
+    }
+   ,{"i":2 ,"RTYP":"1" ,"txRTYP":"Beta-"
+     ,"DecayQ":664.31, "dDecayQ":0.41 ,"uDecayQ":"keV"
+     ,"Branching":0.829 ,"dBranching":0.001
+    }
+  ]
+  ,"RadTypes":[
+    {"i":1 ,"STYP":"0" ,"txSTYP":"Gamma"
+     ,"AveDecayEne":0.022974, "dAveDecayEne":3.7E-5 ,"uAveDecayEne":"keV"
+     ,"DiscreteSpectrum": {
+        "Normalization":0.01 ,"dNormalization":0.0
+       ,"nPts":2 ,"PtsTyp":"line"
+       ,"PtsUnit": [ {"E":"keV"} ,{"dE":"keV"} ,{"RI":"no-dim"} ,{"dRI":"no-dim"} ]
+       ,"Pts": [
+	   {"i":1  ,"E":42.13    ,"dE":0.05      ,"RI":0.03954    ,"dRI":5.0E-5     ,"RTYP":"1" ,"RICC":1155.0 ,"dRICC":1.2 ,"RICL":836.0 ,"dRICL":0.87 }
+	  ,{"i":2  ,"E":44.54    ,"dE":0.02      ,"RI":0.01418    ,"dRI":5.0E-5     ,"RTYP":"2" ,"RICC":748.0 ,"dRICC":4.5 ,"RICL":543.0 ,"dRICL":3.273 }
+        ]
+       ,"Legend": [
+          {"RICC":{"any":"Total internal conversion coefficient"}}
+         ,{"RICL":{"any":"L-shell internal conversion coefficient"}}
+         ,{"RTYP":{"2":"EC|Beta+"}}
+         ,{"RTYP":{"1":"Beta-"}}
+        ]
+      }
+    }
+   ,{"i":2 ,"STYP":"1" ,"txSTYP":"Beta-"
+     ,"AveDecayEne":157.63, "dAveDecayEne":0.258 ,"uAveDecayEne":"keV"
+     ,"DiscreteSpectrum": {
+        "Normalization":0.01 ,"dNormalization":0.0
+       ,"nPts":2 ,"PtsTyp":"endpoint"
+       ,"PtsUnit": [ {"E":"keV"} ,{"dE":"keV"} ,{"RI":"no-dim"} ,{"dRI":"no-dim"} ]
+       ,"Pts": [
+	   {"i":1  ,"E":622.18   ,"dE":0.41      ,"RI":45.7       ,"dRI":0.07       ,"RTYP":"1" ,"TYPE":"1" }
+	  ,{"i":2  ,"E":664.31   ,"dE":0.41      ,"RI":37.2       ,"dRI":0.07       ,"RTYP":"1" ,"TYPE":"1" }
+        ]
+       ,"Legend": [
+          {"TYPE":{"1":"Allowed or super-allowed"}}
+         ,{"RTYP":{"1":"Beta-"}}
+        ]
+      }
+    }
+   ,{"i":3 ,"STYP":"2" ,"txSTYP":"EC|Beta+"
+     ,"AveDecayEne":0.0, "dAveDecayEne":0.0 ,"uAveDecayEne":"keV"
+     ,"DiscreteSpectrum": {
+        "Normalization":0.01 ,"dNormalization":0.0
+       ,"nPts":2 ,"PtsTyp":"line"
+       ,"PtsUnit": [ {"E":"keV"} ,{"dE":"keV"} ,{"RI":"no-dim"} ,{"dRI":"no-dim"} ]
+       ,"Pts": [
+	   {"i":1  ,"E":706.6    ,"dE":0.7       ,"RI":10.62      ,"dRI":0.07       ,"RTYP":"2" ,"TYPE":"1" }
+	  ,{"i":2  ,"E":751.1    ,"dE":0.7       ,"RI":6.48       ,"dRI":0.07       ,"RTYP":"2" ,"TYPE":"1" }
+        ]
+       ,"Legend": [
+          {"RTYP":{"2":"EC|Beta+"}}
+         ,{"TYPE":{"1":"Allowed or super-allowed"}}
+        ]
+      }
+    }
+   ,{"i":4 ,"STYP":"8" ,"txSTYP":"disc. electrons"
+     ,"AveDecayEne":16.689, "dAveDecayEne":0.099678 ,"uAveDecayEne":"keV"
+     ,"DiscreteSpectrum": {
+        "Normalization":0.01 ,"dNormalization":0.0
+       ,"nPts":9 ,"PtsTyp":"line"
+       ,"PtsUnit": [ {"E":"keV"} ,{"dE":"keV"} ,{"RI":"no-dim"} ,{"dRI":"no-dim"} ]
+       ,"Pts": [
+	   {"i":1  ,"E":11.8354  ,"dE":0.118     ,"RI":10.19      ,"dRI":0.16       ,"RTYP":"2" }
+	  ,{"i":2  ,"E":20.5568  ,"dE":0.206     ,"RI":33.06      ,"dRI":0.05       ,"RTYP":"1" }
+	  ,{"i":3  ,"E":23.6713  ,"dE":0.237     ,"RI":14.96      ,"dRI":0.24       ,"RTYP":"1" }
+	  ,{"i":4  ,"E":24.1726  ,"dE":0.242     ,"RI":7.7        ,"dRI":0.05       ,"RTYP":"2" }
+	  ,{"i":5  ,"E":36.7763  ,"dE":0.368     ,"RI":9.292      ,"dRI":0.016      ,"RTYP":"1" }
+	  ,{"i":6  ,"E":39.4435  ,"dE":0.394     ,"RI":2.15       ,"dRI":0.015      ,"RTYP":"2" }
+	  ,{"i":7  ,"E":41.2262  ,"dE":0.412     ,"RI":3.2154     ,"dRI":0.0044147  ,"RTYP":"1" }
+	  ,{"i":8  ,"E":43.7042  ,"dE":0.437     ,"RI":0.7286     ,"dRI":0.0042202  ,"RTYP":"2" }
+	  ,{"i":9  ,"E":121.769  ,"dE":1.22      ,"RI":0.36       ,"dRI":0.05       ,"RTYP":"2" }
+        ]
+       ,"Legend": [
+          {"RTYP":{"2":"EC|Beta+"}}
+         ,{"RTYP":{"1":"Beta-"}}
+        ]
+      }
+    }
+   ,{"i":5 ,"STYP":"9" ,"txSTYP":"X-rays"
+     ,"AveDecayEne":17.816, "dAveDecayEne":0.57055 ,"uAveDecayEne":"keV"
+     ,"DiscreteSpectrum": {
+        "Normalization":0.01 ,"dNormalization":0.0
+       ,"nPts":5 ,"PtsTyp":"line"
+       ,"PtsUnit": [ {"E":"keV"} ,{"dE":"keV"} ,{"RI":"no-dim"} ,{"dRI":"no-dim"} ]
+       ,"Pts": [
+	   {"i":1  ,"E":12.2367  ,"dE":0.122     ,"RI":10.72      ,"dRI":0.15       ,"RTYP":"2" }
+	  ,{"i":2  ,"E":22.8085  ,"dE":0.228     ,"RI":18.08      ,"dRI":0.24       ,"RTYP":"1" }
+	  ,{"i":3  ,"E":99.525   ,"dE":0.05      ,"RI":3.58       ,"dRI":0.04       ,"RTYP":"2" }
+	  ,{"i":4  ,"E":103.734  ,"dE":0.05      ,"RI":5.67       ,"dRI":0.05       ,"RTYP":"2" }
+	  ,{"i":5  ,"E":186.764  ,"dE":1.87      ,"RI":2.802      ,"dRI":0.043      ,"RTYP":"2" }
+        ]
+       ,"Legend": [
+          {"RTYP":{"2":"EC|Beta+"}}
+         ,{"RTYP":{"1":"Beta-"}}
+        ]
+      }
+    }
+  ]
+}

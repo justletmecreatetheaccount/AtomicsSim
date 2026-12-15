@@ -43,8 +43,15 @@ def halfLife(X, Transfo):
 
     # ==================================  Check arguments  ==================================
     #  Check that the nucleon/nuclide asked, and that the associated transformation exists in the database
-    if X != 'Th232' and X != 'Th233' and X != 'Pa233' and X != 'U233' and X != 'U235'and X != 'U236'and X != 'U237' and X != 'U238'\
-            and X != 'U239' and X != 'Np239' and X != 'Pu239' and X != 'Pu240' and X != 'Xe135':
+    elements = ['Th232', 'Th233', 'Pa233',
+                'U233', 'U235', 'U236', 'U237', 'U238', 'U239',
+                'Np239',
+                'Pu239', 'Pu240', 'Pu241', 'Pu242', 'Pu243',
+                'Am241', 'Am242', 'Am243', 'Am244', 'Am245',
+                'Cm242', 'Cm243', 'Cm244', 'Cm245',
+                'Xe135']
+
+    if X not in elements:
         print('\n WARNING : There is no database for element ', X, '. \n Please check function information')
 
      # Check whether the transformation exists or not
