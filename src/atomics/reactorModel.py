@@ -286,12 +286,12 @@ class FP:
         return self.Xe135 + self.FP
 
 class Params:
-    def __init__(self):
-        self.delayed_neutron = True
-        self.control_rod = True
-        self.poison = True
-        self.actinides = True
-        self.thorium = True
+    def __init__(self, delayed_neutro = True, control_rod = True, poison = True, actinides = True, thorium = True):
+        self.delayed_neutron = delayed_neutro
+        self.control_rod = control_rod
+        self.poison = poison
+        self.actinides = actinides
+        self.thorium = thorium
 
 class PID:
     def __init__(self, Kp, Ki, Kd):
