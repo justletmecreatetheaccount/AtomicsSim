@@ -4,6 +4,13 @@ Ce projet simule la cinétique d'un réacteur à eau pressurisée (PWR) simplifi
 Il suit l'évolution des noyaux (chaînes uranium, plutonium, thorium, et actinides mineurs), des neutrons et des produits de fission, avec un schéma d'Euler explicite.
 Un contrôleur PI pilote les barres de contrôle pour viser une puissance de 3000 MW, et la simulation renvoie le burn-up du combustible.
 
+## Utilisation de l'IA
+Des agents Claude (Anthropic) ont été utilisé pour coder `crawler.py` et print_mm_disct.py. Ils ont aussi servi d'assistant dans le développement des fonctions de `halfLife.py`, `crossSection.py`et `molarMass.py`.
+
+Dans `reactorModel.py`, Claude (Anthropic), Gemini, Mistral et chatGPT ont été utilisé pour fournir les fonctions de plot des données. Nous les avons aussi fait relire les fonctions du modèles afin de vérifier leur correspondance à nos équations.
+
+Ce `readme` a été généré par Claude (Anthropic) sur base d'une description des fonctions.
+
 ## Imports nécessaires
 
 Python **3.14**.
